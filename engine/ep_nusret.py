@@ -126,7 +126,7 @@ def nusret_pos(t):
     if NUS is None: NUS = smooth_track(lambda tt: snap(path_at(NUSRET_PATH, prog(tt, 9.0, 18.7))[0]), 8.5, 19.5, sig=6)
     ts, S, A = NUS; i = int(np.clip(round((t - ts[0]) * FPS), 0, len(ts) - 1)); return S[i], A[i], i
 
-def scene(t):
+def scene_map(t):
     cam = T.lerp_cam(MAP, CAMK, t); img = cam.render(); px = W / cam.m.ppd / 1  # noqa
     ppd_out = cam.A[0, 0] * MAP.ppd  # derece başına çıktı pikseli (enlem)
     night = 1 - ease(prog(t, 23.0, 24.6)) if t > 5.5 else 0.15
@@ -201,7 +201,7 @@ def scene(t):
             T.label(im, tuple(cam.p(p) + {"BOUVET": (-150, 40), "IRRESISTIBLE": (60, 110), "OCEAN": (160, -30), "INFLEXIBLE": (-90, -90)}[nm]), nm, 32, (255, 255, 255), "sans_b", a=fade(t, (sink or 37.3) - 0.2, 39.4, 0.3), halo=(150, 40, 30) if sink else (60, 60, 70))
     if 42.9 < t < 46.2: T.chip(im, (W / 2, 1290), "BOĞAZ DENİZDEN GEÇİLEMEDİ", a=fade(t, 42.9, 46.2, 0.3), size=34)
     # yuvarlak vinyet: Bouvet batıyor (yandan)
-    a_v = fade(t, 33.3, 35.4, 0.3)
+    a_v = 0  # vinyet artık ayrı batış sahnesinde
     if a_v > 0:
         R = 230; cx, cy = W / 2, 520
         vin = np.zeros((2 * R, 2 * R, 3), np.uint8); yy = np.linspace(0, 1, 2 * R)[:, None, None]
@@ -219,14 +219,187 @@ def scene(t):
         im.alpha_composite(ring); im.paste(Image.fromarray(vin), (int(cx - R), int(cy - R)), msk)
         T.label(im, (cx, cy + R + 50), "BOUVET", 40, (255, 255, 255), "sans_b", a=a_v, halo=(150, 40, 30))
     # kartlar
-    T.year_card(im, W / 2, 820, "1915", "8  MART", fade(t, 5.6, 8.9, 0.35), sub="şafak öncesi")
-    T.year_card(im, W / 2, 820, "1915", "18  MART", fade(t, 24.0, 26.2, 0.35))
     T.chip(im, (W / 2, 190), "ÇANAKKALE BOĞAZI", a=fade(t, 0.2, 52.6, 0.4))
     return T.from_pil(im)
 
+
+# ---------- yandan görünüş sahneleri ----------
+def side_bg(day=True, seed=0):
+    yy = np.linspace(0, 1, H)[:, None, None]
+    if day: sky = np.array((214, 206, 188)) * (1 - yy) + np.array((176, 170, 160)) * yy
+    else: sky = np.array((28, 36, 58)) * (1 - yy) + np.array((54, 62, 84)) * yy
+    img = np.zeros((H, W, 3), np.float32); img[:] = sky
+    hz = 1080; sy = np.linspace(0, 1, H - hz)[:, None, None]
+    img[hz:] = (np.array((96, 128, 134)) * (1 - sy) + np.array((52, 78, 88)) * sy) if day else (np.array((30, 44, 62)) * (1 - sy) + np.array((14, 22, 34)) * sy)
+    r = np.random.default_rng(seed); pil = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)); d = ImageDraw.Draw(pil)
+    for _ in range(140):
+        x, y = r.integers(0, W), r.integers(hz + 10, H); w = r.integers(20, 90)
+        d.line([(x, y), (x + w, y)], fill=(150, 176, 180) if day else (60, 80, 104), width=2)
+    if not day:
+        d.ellipse((760, 240, 880, 360), fill=(236, 230, 206))
+        for _ in range(60): x, y = r.integers(0, W), r.integers(0, 900); d.point((x, y), fill=(220, 220, 230))
+    return np.array(pil)
+BG_DAY, BG_NIGHT = side_bg(True, 1), side_bg(False, 2)
+
+def side_ship(im, x, y, Lpx, kind="battleship", tilt=0.0, sink=0.0, col=(70, 72, 80), a=1.0, smoke=True, t=0.0):
+    """Yandan zırhlı/mayın gemisi profili; tilt radyan, sink piksel."""
+    s = Lpx / 700.0
+    if kind == "battleship":
+        hull = [(-350, 0), (350, 0), (330, 60), (-320, 60), (-345, 25)]
+        sup = [(-120, -70), (90, -70), (110, 0), (-140, 0)]
+        tops = [(-40, -150), (10, -150), (20, -70), (-50, -70)]
+        funnels = [(-20, -70, 28, 120), (50, -70, 28, 105)]
+        turrets = [(-250, -30, 90, 30), (200, -30, 90, 30)]
+        guns = [((-250, -18), (-340, -26)), ((240, -18), (330, -26))]
+        masts = [(-60, -70, -60, -260), (130, -70, 130, -220)]
+    else:  # mayın gemisi: küçük, alçak
+        hull = [(-300, 0), (300, 0), (280, 55), (-290, 55), (-300, 20)]
+        sup = [(-40, -60), (70, -60), (80, 0), (-60, 0)]
+        tops = [(0, -110), (40, -110), (45, -60), (-5, -60)]
+        funnels = [(-10, -60, 26, 90)]
+        turrets = []; guns = []
+        masts = [(110, -60, 110, -200), (-150, 0, -150, -150)]
+    lay = Image.new("RGBA", (W, H)); d = ImageDraw.Draw(lay)
+    ca, sa = math.cos(tilt), math.sin(tilt)
+    def tr(p): px, py = p[0] * s, p[1] * s; return (x + px * ca - py * sa, y + sink + px * sa + py * ca)
+    A = int(255 * a); dark = tuple(int(c * 0.7) for c in col)
+    for (x0, y0, x1, y1) in masts: d.line([tr((x0, y0)), tr((x1, y1))], fill=dark + (A,), width=max(2, int(5 * s)))
+    for (cx, cy, w, h) in funnels: d.polygon([tr((cx - w / 2, cy)), tr((cx + w / 2, cy)), tr((cx + w / 2, cy - h)), tr((cx - w / 2, cy - h))], fill=(58, 54, 52, A))
+    d.polygon([tr(p) for p in sup], fill=tuple(min(255, c + 25) for c in col) + (A,)); d.polygon([tr(p) for p in tops], fill=tuple(min(255, c + 40) for c in col) + (A,))
+    for (cx, cy, w, h) in turrets: d.rounded_rectangle([tr((cx - w / 2, cy)), tr((cx + w / 2, cy + h))], 6, fill=dark + (A,)) if abs(tilt) < 0.02 else d.polygon([tr((cx - w / 2, cy)), tr((cx + w / 2, cy)), tr((cx + w / 2, cy + h)), tr((cx - w / 2, cy + h))], fill=dark + (A,))
+    for (p, q) in guns: d.line([tr(p), tr(q)], fill=dark + (A,), width=max(2, int(9 * s)))
+    d.polygon([tr(p) for p in hull], fill=col + (A,)); d.line([tr((-345, 22)), tr((345, 22))], fill=(150, 60, 50, A), width=max(2, int(6 * s)))
+    for i in range(12): d.ellipse([tr((-280 + i * 48 - 5, 12)), tr((-280 + i * 48 + 5, 22))], fill=(30, 30, 34, A))
+    im.alpha_composite(lay)
+    if smoke:
+        for (cx, cy, w, h) in funnels:
+            for j in range(7):
+                ph = ((t * 0.6 + j / 7) % 1); px, py = tr((cx - ph * 260, cy - h - ph * 160))
+                r = (18 + 60 * ph) * s * 1.6; T.label  # noqa
+                sm = Image.new("RGBA", (W, H)); ImageDraw.Draw(sm).ellipse((px - r, py - r, px + r, py + r), fill=(90, 88, 86, int(120 * (1 - ph) * a))); im.alpha_composite(sm)
+
+def water_cover(im, y_line, day=True):
+    """Su yüzeyinin altını kapat (batış için)."""
+    arr = np.array(im); bg = BG_DAY if day else BG_NIGHT
+    y = int(max(0, min(H, y_line))); arr[y:, :, :3] = (arr[y:, :, :3] * 0.25 + bg[y:] * 0.75).astype(np.uint8)
+    return Image.fromarray(arr)
+
+def splash(im, x, y, u, R=260):
+    if not 0 <= u <= 1.4: return
+    lay = Image.new("RGBA", (W, H)); d = ImageDraw.Draw(lay)
+    hgt = R * 2.4 * math.sin(min(1, u) * math.pi / 2) * (1 - max(0, u - 1) * 2)
+    d.polygon([(x - R * 0.5, y), (x - R * 0.2, y - hgt), (x + R * 0.2, y - hgt * 0.92), (x + R * 0.5, y)], fill=(236, 240, 238, int(230 * max(0, 1 - u * 0.7))))
+    if u < 0.25: d.ellipse((x - R * 0.7, y - R * 0.7, x + R * 0.7, y + R * 0.4), fill=(255, 214, 140, int(255 * (1 - u / 0.25))))
+    for k in range(8):
+        ang = -math.pi / 2 + (k - 3.5) * 0.25; r = R * 1.3 * u
+        d.ellipse((x + math.cos(ang) * r - 14, y + math.sin(ang) * r - 14, x + math.cos(ang) * r + 14, y + math.sin(ang) * r + 14), fill=(240, 244, 244, int(200 * max(0, 1 - u))))
+    im.alpha_composite(lay)
+
+def scene_nusret_night(t):
+    im = Image.fromarray(BG_NIGHT).convert("RGBA")
+    x = 420 + (t - 8.9) * 70; y = 1100
+    side_ship(im, x, y, 760, kind="minelayer", col=(46, 50, 58), t=t)
+    # kıçta mayınlar
+    lay = Image.new("RGBA", (W, H)); d = ImageDraw.Draw(lay)
+    for i in range(5): cx = x - 250 + i * 34; d.ellipse((cx - 14, y - 30, cx + 14, y - 2), fill=(24, 24, 26, 255))
+    for k in range(3):  # sis bantları
+        yy = 980 + k * 60; off = (t * 30 * (k + 1)) % 400
+        d.rectangle((0 - off, yy, W, yy + 40), fill=(120, 130, 150, 34))
+    im.alpha_composite(lay)
+    T.label(im, (x, y - 300), "NUSRET", 40, (255, 230, 120), "sans_b", a=fade(t, 9.0, 12.9, 0.3), halo=(20, 20, 30))
+    T.chip(im, (W / 2, 190), "8 MART 1915 · GECE", a=fade(t, 8.9, 12.9, 0.3))
+    return im
+
+def scene_diagram(t):
+    p = np.zeros((H, W, 3), np.float32); p[:] = (236, 224, 196); p *= (0.92 + 0.1 * T.noise(H, W, 8, 5)[..., None])
+    im = Image.fromarray(np.clip(p, 0, 255).astype(np.uint8)).convert("RGBA"); d = ImageDraw.Draw(im)
+    # şematik boğaz: iki kıyı bandı
+    d.polygon([(0, 300), (330, 300), (430, 1500), (0, 1500)], fill=(196, 120, 96)); d.polygon([(W, 300), (720, 300), (800, 1500), (W, 1500)], fill=(196, 120, 96))
+    d.polygon([(330, 300), (720, 300), (800, 1500), (430, 1500)], fill=(150, 190, 196))
+    T.label(im, (170, 900), "AVRUPA", 34, (250, 240, 226), "sans_b", halo=(140, 70, 50)); T.label(im, (930, 900), "ASYA", 34, (250, 240, 226), "sans_b", halo=(140, 70, 50))
+    a1 = ease(prog(t, 19.2, 19.8))
+    for k, yy in enumerate((520, 640, 760)):
+        if a1 > 0: T.dashed  # noqa
+        lay = Image.new("RGBA", (W, H)); dl = ImageDraw.Draw(lay)
+        for xx in range(350, 760, 40): dl.line([(xx, yy), (xx + 24, yy)], fill=(60, 60, 64, int(255 * a1)), width=8)
+        im.alpha_composite(lay)
+    T.label(im, (W / 2, 440), "ESKİ HATLAR: DİK", 38, (50, 50, 54), "sans_b", a=a1)
+    u = ease(prog(t, 20.6, 21.3)); y0, y1 = 980, 1420
+    if u > 0:
+        x0 = 700 + (760 - 700) * 0; lay = Image.new("RGBA", (W, H)); dl = ImageDraw.Draw(lay)
+        ya = y0 + (y1 - y0) * u; xa = 690 + (770 - 690) * ((ya - y0) / (y1 - y0))
+        dl.line([(690, y0), (xa, ya)], fill=T.RED + (255,), width=14)
+        for i in range(int(12 * u)): yy = y0 + i * (y1 - y0) / 11; xx = 690 + 80 * (yy - y0) / (y1 - y0); dl.ellipse((xx - 16, yy - 16, xx + 16, yy + 16), fill=(30, 28, 26, 255))
+        im.alpha_composite(lay)
+        T.label(im, (520, 1200), "YENİ HAT:", 38, T.RED, "sans_b", a=u); T.label(im, (520, 1250), "SAHİLE PARALEL", 38, T.RED, "sans_b", a=u)
+    T.chip(im, (W / 2, 1420 - 60), "DÜŞMAN HABERSİZ", a=fade(t, 21.5, 24.0, 0.3), size=38)
+    T.chip(im, (W / 2, 190), "MAYIN HATLARI", a=fade(t, 19.0, 24.0, 0.3))
+    return im
+
+SINKS = [(32.3, 34.6, 33.4, "BOUVET", "FRANSIZ ZIRHLISI", (84, 86, 96), True), (34.6, 36.6, 35.3, "IRRESISTIBLE", "İNGİLİZ ZIRHLISI", (92, 90, 84), True),
+         (36.6, 37.6, 36.7, "OCEAN", "İNGİLİZ ZIRHLISI", (80, 84, 90), True), (37.6, 39.4, 37.8, "INFLEXIBLE", "AĞIR HASAR", (96, 96, 100), False)]
+def scene_sink(t):
+    for (a, b, hit, nm, sub, col, sinks) in SINKS:
+        if a <= t < b: break
+    im = Image.fromarray(BG_DAY).convert("RGBA"); x = W / 2 + (t - a) * 30; y = 1110
+    s_ = ease(prog(t, hit + 0.1, b - 0.05)) if sinks else 0
+    tilt = (0.35 * s_) if sinks else 0.06 * ease(prog(t, hit, hit + 0.6)); sink = 260 * s_
+    side_ship(im, x, y, 820, col=col, tilt=tilt, sink=sink, t=t)
+    if sinks and s_ > 0: im = water_cover(im, y + 50)
+    if not sinks and t > hit:
+        for j in range(10):
+            ph = ((t * 0.5 + j / 10) % 1); px, py = x + 60 - ph * 200, y - 40 - ph * 520; r = 40 + 110 * ph
+            sm = Image.new("RGBA", (W, H)); ImageDraw.Draw(sm).ellipse((px - r, py - r, px + r, py + r), fill=(54, 50, 48, int(170 * (1 - ph)))); im.alpha_composite(sm)
+    splash(im, x + 60, y + 40, (t - hit) / 1.1)
+    T.label(im, (W / 2, 560), nm, 64, (255, 255, 255), "sans_b", a=fade(t, a, b, 0.2), halo=(150, 40, 30) if sinks else (60, 60, 70))
+    T.label(im, (W / 2, 630), sub, 32, (60, 50, 44), "sans_b", a=fade(t, a, b, 0.2), halo=(230, 220, 200))
+    T.chip(im, (W / 2, 190), "18 MART 1915 · ERENKÖY", a=1.0)
+    return im
+
+def scene_battery(t):
+    im = Image.fromarray(BG_DAY).convert("RGBA"); d = ImageDraw.Draw(im)
+    for k in range(3):  # uzaktaki gemiler geri dönüyor
+        x = 380 + k * 230 - (t - 39.4) * 50; side_ship(im, x, 1060 + k * 8, 220, col=(110, 112, 118), t=t, smoke=True)
+    d = ImageDraw.Draw(im)
+    d.polygon([(0, 1250), (300, 1150), (620, 1210), (W, 1170), (W, H), (0, H)], fill=(170, 96, 72)); d.polygon([(0, 1380), (W, 1330), (W, H), (0, H)], fill=(146, 82, 62))
+    for i, gx in enumerate((210, 560, 900)):
+        gy = 1230 - (40 if i == 1 else 0); ang = -0.35
+        d.rectangle((gx - 70, gy, gx + 70, gy + 50), fill=(70, 62, 56))
+        d.line([(gx, gy), (gx + 160 * math.cos(ang) * (-1 if gx > 700 else 1), gy + 160 * math.sin(ang))], fill=(40, 38, 36), width=22)
+        d.ellipse((gx - 40, gy + 10, gx + 40, gy + 90), outline=(40, 36, 32), width=10)
+        ph = ((t - 39.4) * 1.1 + i * 0.33) % 1
+        mx = gx + 165 * math.cos(ang) * (-1 if gx > 700 else 1); my = gy + 165 * math.sin(ang)
+        if ph < 0.12:
+            fl = Image.new("RGBA", (W, H)); ImageDraw.Draw(fl).ellipse((mx - 70, my - 70, mx + 70, my + 70), fill=(255, 210, 120, int(255 * (1 - ph / 0.12)))); im.alpha_composite(fl)
+        if 0.12 <= ph < 0.6:
+            sm = Image.new("RGBA", (W, H)); r = 40 + ph * 160; ImageDraw.Draw(sm).ellipse((mx - r, my - r - ph * 120, mx + r, my + r - ph * 120), fill=(200, 196, 188, int(160 * (1 - ph)))); im.alpha_composite(sm)
+        tx = 380 + (i % 3) * 230 - (t - 39.4) * 50
+        if ph > 0.55: splash(im, tx + 40, 1080, (ph - 0.55) * 2.2, R=70)
+    T.chip(im, (W / 2, 190), "KIYI TOPÇUSU", a=fade(t, 39.3, 42.9, 0.3))
+    return im
+
+def scene_card(t, big, small, sub=None):
+    base = scene_map(t); bl = cv2.GaussianBlur(cv2.resize(base, (W // 4, H // 4)), (0, 0), 4); bl = cv2.resize(bl, (W, H))
+    im = T.to_pil((bl * 0.45).astype(np.uint8)); T.year_card(im, W / 2, H / 2 - 120, big, small, 1.0, sub=sub)
+    return im
+
+def scene(t):
+    if 5.6 <= t < 8.9: im = scene_card(t, "1915", "8  MART", "şafak öncesi")
+    elif 8.9 <= t < 12.9: im = scene_nusret_night(t)
+    elif 19.0 <= t < 24.0: im = scene_diagram(t)
+    elif 24.0 <= t < 26.2: im = scene_card(t, "1915", "18  MART")
+    elif 32.3 <= t < 39.4: im = scene_sink(t)
+    elif 39.4 <= t < 42.9: im = scene_battery(t)
+    else: return scene_map(t)
+    return T.from_pil(im)
+CUTS = [5.6, 8.9, 12.9, 19.0, 24.0, 26.2, 32.3, 34.6, 36.6, 37.6, 39.4, 42.9]
+
 VIG = T.vignette(None, 0.6)
 def frame(t):
-    img = scene(t).astype(np.float32) * VIG
+    img = scene(t).astype(np.float32)
+    for c in CUTS:  # kısa geçiş
+        if c <= t < c + 0.25: u = (t - c) / 0.25; img = scene(c - 0.01).astype(np.float32) * (1 - u) + img * u; break
+    img = img * VIG
     im = T.to_pil(np.clip(img, 0, 255).astype(np.uint8)); T.caption(im, words.at(t))
     return T.from_pil(im)
 
