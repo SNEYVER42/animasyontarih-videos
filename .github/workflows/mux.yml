@@ -19,7 +19,7 @@ jobs:
             name=$(jq -r .name "$job"); url=$(jq -r .audio_url "$job"); video=$(jq -r .video "$job")
             [ -f "final/$name.mp4" ] && continue
             curl -sfL -o /tmp/a.mp3 "$url" || { echo "audio download failed: $name"; continue; }
-            ffmpeg -y -v error -i "$video" -i /tmp/a.mp3 -filter_complex "[1:a]adelay=150:all=1,volume=1.6[v];[0:a]volume=0.35[b];[v][b]amix=inputs=2:duration=longest:normalize=0,alimiter=limit=0.95[a]" -map 0:v -map "[a]" -c:v copy -c:a aac -b:a 192k -ac 2 -shortest -movflags +faststart "final/$name.mp4"
+            ffmpeg -y -v error -i "$video" -i /tmp/a.mp3 -filter_complex "[1:a]adelay=150:all=1,asplit=2[v][sc];[0:a]volume=0.10[b0];[b0][sc]sidechaincompress=threshold=0.02:ratio=10:attack=15:release=350[b];[v][b]amix=inputs=2:duration=longest:normalize=0,loudnorm=I=-15:TP=-1.5:LRA=11[a]" -map 0:v -map "[a]" -c:v copy -c:a aac -b:a 192k -ac 2 -shortest -movflags +faststart "final/$name.mp4"
             echo "done: $name"
           done
       - name: Commit
