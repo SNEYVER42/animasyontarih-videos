@@ -47,9 +47,13 @@ def noise(h, w, scale, seed):
 
 class Map:
     """Equirect büyük harita. ppd = derece başına piksel."""
-    def __init__(self, lon0, lon1, lat0, lat1, ppd, extra=(), seed=1, grid=10):
-        self.lon0, self.lat1, self.ppd = lon0, lat1, ppd
-        w, h = int((lon1 - lon0) * ppd), int((lat1 - lat0) * ppd)
+    def __init__(self, lon0, lon1, lat0, lat1, ppd, extra=(), seed=1, grid=10, world=True, kx=1.0, relief=False, land=None, sea=None):
+        global LAND, SEA
+        self.lon0, self.lat1, self.ppd, self.kx = lon0, lat1, ppd, kx
+        _L, _S = LAND, SEA
+        if land: LAND = land
+        if sea: SEA = sea
+        w, h = int((lon1 - lon0) * ppd * kx), int((lat1 - lat0) * ppd)
         self.w, self.h = w, h
         sea = np.zeros((h, w, 3), np.float32); sea[:] = SEA
         n = noise(h, w, 60, seed)[..., None]; sea = sea * (0.975 + 0.035 * n) * (0.985 + 0.03 * noise(h, w, 4, seed + 5)[..., None])
@@ -61,7 +65,7 @@ class Map:
             cv2.ellipse(wv, (int(x) + 16, int(y)), (9, 4), 0, 200, 340, 255, 1, cv2.LINE_AA)
         sea = sea * (1 - 0.10 * wv[..., None].astype(np.float32) / 255)
         mask = np.zeros((h, w), np.uint8)
-        pts = [self.xy(p) for p in load_world()] + [self.xy(np.array(e, float)) for e in extra]
+        pts = ([self.xy(p) for p in load_world()] if world else []) + [self.xy(np.array(e, float)) for e in extra]
         for p in pts: cv2.fillPoly(mask, [np.round(p * 16).astype(np.int32)], 255, cv2.LINE_AA, 4)
         m = cv2.GaussianBlur(mask, (0, 0), 0.6).astype(np.float32)[..., None] / 255
         land = np.zeros((h, w, 3), np.float32); land[:] = LAND
@@ -73,6 +77,13 @@ class Map:
         # sığ su açık halka
         halo = cv2.GaussianBlur(mask, (0, 0), ppd * 0.5 + 3).astype(np.float32)[..., None] / 255
         sea = sea + (np.array((215, 226, 224)) - sea) * np.clip(halo * 1.4, 0, 0.55)
+        if relief:
+            dist = cv2.distanceTransform((mask > 127).astype(np.uint8), cv2.DIST_L2, 5)
+            hgt = np.sqrt(np.clip(dist / (ppd * 0.08 + 1), 0, 1)) + 0.55 * noise(h, w, 18, seed + 7) + 0.3 * noise(h, w, 60, seed + 8)
+            hgt = cv2.GaussianBlur(hgt.astype(np.float32), (0, 0), 2.0)
+            gy, gx = np.gradient(hgt * 40)
+            shade = np.clip(1 + (-gx * 0.7 - gy * 0.7) * 0.9, 0.55, 1.35)[..., None]
+            land = land * shade
         img = sea * (1 - m) + land * m
         edge = cv2.morphologyEx(mask, cv2.MORPH_GRADIENT, np.ones((3, 3), np.uint8)).astype(np.float32)[..., None] / 255
         img = img * (1 - edge * 0.7) + np.array(COAST) * edge * 0.7
@@ -84,16 +95,16 @@ class Map:
                 y = int((lat1 - la) * ppd); cv2.line(g, (0, y), (w, y), 255, 1)
             img = img * (1 - g[..., None] / 255 * 0.08)
         self.img = np.clip(img, 0, 255).astype(np.uint8)
-        self.mask = mask
+        self.mask = mask; LAND, SEA = _L, _S
 
     def xy(self, lonlat):
         a = np.asarray(lonlat, float)
-        return np.stack([(a[..., 0] - self.lon0) * self.ppd, (self.lat1 - a[..., 1]) * self.ppd], -1)
+        return np.stack([(a[..., 0] - self.lon0) * self.ppd * self.kx, (self.lat1 - a[..., 1]) * self.ppd], -1)
 
 class Cam:
     """Haritada merkez (lon,lat) ve görünür genişlik (derece) -> çıktı."""
     def __init__(self, m, lon, lat, span):
-        self.m = m; s = W / (span * m.ppd)
+        self.m = m; s = W / (span * m.ppd * m.kx)
         cx, cy = m.xy((lon, lat))
         self.A = np.array([[s, 0, W / 2 - s * cx], [0, s, H / 2 - s * cy]], np.float64)
     def render(self):

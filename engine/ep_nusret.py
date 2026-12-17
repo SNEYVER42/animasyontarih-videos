@@ -1,0 +1,210 @@
+"""Nusret 1915 — T2 kabartmalı harita, filolar, mayınlar. python3 ep_nusret.py words.json out.mp4 [--still ...]"""
+import json, math, sys, os
+import numpy as np, cv2
+from PIL import Image, ImageDraw
+import tarih as T
+from tarih import W, H, FPS, ease, eio, prog, fade, clamp
+
+words = T.Words(json.load(open(sys.argv[1])))
+OUT = sys.argv[2]
+STILLS = [float(x) for x in sys.argv[sys.argv.index("--still") + 1].split(",")] if "--still" in sys.argv else None
+DUR = 52.6
+
+# Boğaz (şematik, yaklaşık kıyılar)
+EUROPE = [(26.17, 40.04), (26.21, 40.055), (26.27, 40.08), (26.33, 40.12), (26.38, 40.15), (26.37, 40.19), (26.41, 40.23), (26.50, 40.30),
+          (26.62, 40.37), (26.72, 40.44), (26.80, 40.50), (26.86, 40.70), (25.90, 40.70), (26.05, 40.50), (26.22, 40.36), (26.26, 40.30),
+          (26.28, 40.23), (26.22, 40.15), (26.17, 40.08)]
+ASIA = [(26.15, 39.99), (26.21, 40.005), (26.26, 40.012), (26.30, 40.02), (26.335, 40.045), (26.355, 40.075), (26.37, 40.105), (26.40, 40.14),
+        (26.415, 40.16), (26.42, 40.19), (26.45, 40.22), (26.55, 40.28), (26.68, 40.36), (26.85, 40.45), (27.0, 40.42), (27.0, 39.75),
+        (26.0, 39.75), (26.08, 39.90), (26.12, 39.97)]
+KX = math.cos(math.radians(40.15))
+MAP = T.Map(25.9, 26.95, 39.8, 40.62, 3400, extra=[EUROPE, ASIA], seed=31, grid=0, world=False, kx=KX, relief=True,
+            land=(196, 112, 88), sea=(118, 168, 178))
+NIGHT = None
+
+# mayın hattı: Erenköy Koyu, Anadolu kıyısına paralel
+MINE_A, MINE_B = np.array((26.268, 40.032)), np.array((26.342, 40.088))
+MINES = [MINE_A + (MINE_B - MINE_A) * (i / 25) for i in range(26)]
+OLD_LINES = [((26.30, 40.13), (26.36, 40.105)), ((26.335, 40.15), (26.385, 40.13)), ((26.36, 40.17), (26.405, 40.155))]
+NUSRET_PATH = [(26.415, 40.175), (26.385, 40.12), (26.355, 40.09), MINE_B, MINE_A, (26.25, 40.025)]
+
+def path_at(path, u):
+    pts = [np.array(p, float) for p in path]; L = [np.linalg.norm(b - a) for a, b in zip(pts, pts[1:])]; tot = sum(L); d = clamp(u) * tot
+    for a, b, l in zip(pts, pts[1:], L):
+        if d <= l: return a + (b - a) * (d / l), (b - a) / l
+        d -= l
+    return pts[-1], (pts[-1] - pts[-2]) / L[-1]
+
+CAMK = [(0.0, 26.30, 40.12, 0.62), (5.6, 26.30, 40.12, 0.55), (8.9, 26.36, 40.12, 0.30), (12.8, 26.33, 40.08, 0.20),
+        (18.8, 26.32, 40.09, 0.24), (23.9, 26.31, 40.09, 0.30), (26.2, 26.26, 40.06, 0.42), (32.0, 26.29, 40.07, 0.28),
+        (39.3, 26.29, 40.07, 0.30), (43.0, 26.26, 40.10, 0.50), (52.6, 26.30, 40.08, 0.36)]
+
+def ship(img, c, ang, L, col=(96, 100, 108), a=1.0, tilt=0.0):
+    """Üstten görünüş zırhlı: sivri gövde + taretler."""
+    if a <= 0: return
+    ca, sa = math.cos(ang), math.sin(ang); f = np.array((ca, sa)); n = np.array((-sa, ca)); c = np.array(c, float)
+    hull = [c + f * L * 0.5, c + f * L * 0.25 + n * L * 0.13, c - f * L * 0.45 + n * L * 0.11, c - f * L * 0.5, c - f * L * 0.45 - n * L * 0.11, c + f * L * 0.25 - n * L * 0.13]
+    o = img.copy()
+    cv2.fillPoly(o, [np.array([T.P(p) for p in hull], np.int32)], tuple(int(v * (1 - tilt * 0.4)) for v in col), cv2.LINE_AA, 4)
+    cv2.polylines(o, [np.array([T.P(p) for p in hull], np.int32)], True, (40, 40, 44), 2 * T.S // 8 or 1, cv2.LINE_AA, 4)
+    for k in (0.28, -0.3): T.circle(o, c + f * L * k, L * 0.06, (60, 62, 68), -1)
+    T.line(o, [c + f * L * 0.05, c - f * L * 0.1], (50, 50, 54), max(2, L * 0.05))
+    cv2.addWeighted(o, a, img, 1 - a, 0, img)
+
+def boom(img, c, t, t0, R=90):
+    u = (t - t0) / 1.2
+    if not 0 <= u <= 1.6: return
+    if u < 0.35: T.circle(img, c, R * (0.3 + u * 2), (255, 220, 140), -1, a=1 - u / 0.35 * 0.6)
+    for k in range(7):
+        ang = k * 0.9 + 0.3; r = R * (0.4 + 0.9 * min(u, 1))
+        T.circle(img, np.array(c) + (math.cos(ang) * r * 0.5, math.sin(ang) * r * 0.5 - u * 40), R * 0.45 * (0.6 + u * 0.6), (70, 68, 66), -1, a=0.75 * (1 - u / 1.6))
+    T.circle(img, c, R * 1.5 * u, (240, 240, 230), 4, a=max(0, 0.8 - u))
+
+def mine_icon(img, c, a, r=9):
+    if a <= 0: return
+    T.circle(img, c, r + 3, (240, 230, 210), -1, a=a); T.circle(img, c, r, (30, 28, 26), -1, a=a)
+    for k in range(6):
+        ang = k * math.pi / 3; T.line(img, [c + np.array((math.cos(ang), math.sin(ang))) * r, c + np.array((math.cos(ang), math.sin(ang))) * (r + 6)], (30, 28, 26), 3, a=a)
+
+ALLIED = [  # (ad, sıra, dönüş noktası, batış zamanı)
+    ("BOUVET", 0, (26.300, 40.045), 33.5), ("IRRESISTIBLE", 1, (26.318, 40.060), 35.5), ("OCEAN", 2, (26.333, 40.072), 36.6),
+    ("INFLEXIBLE", 3, (26.290, 40.058), None), (None, 4, (26.26, 40.08), None), (None, 5, (26.24, 40.07), None)]
+def allied_pos(k, t, turn):
+    start = np.array((26.12 + k * 0.012, 39.97 - k * 0.006)); mid = np.array((26.22 + 0.01 * (k % 2), 40.06 + 0.008 * k))
+    u1 = eio(prog(t, 26.2, 29.5)); u2 = eio(prog(t, 29.3, 32.3))
+    if t < 29.3: p = start + (mid - start) * u1; d = mid - start
+    else: p = mid + (np.array(turn) - mid) * u2; d = np.array(turn) - mid
+    ur = eio(prog(t, 41.0, 45.5))
+    if ur > 0: back = np.array((26.10, 39.98)); d = back - p; p = p + (back - p) * ur
+    return p, math.atan2(-(d[1]), d[0] * KX)
+
+def scene(t):
+    cam = T.lerp_cam(MAP, CAMK, t); img = cam.render(); px = W / cam.m.ppd / 1  # noqa
+    ppd_out = cam.A[0, 0] * MAP.ppd  # derece başına çıktı pikseli (enlem)
+    night = 1 - ease(prog(t, 23.0, 24.6)) if t > 5.5 else 0.15
+    if night > 0:
+        f = img.astype(np.float32); f = f * (1 - 0.55 * night) + np.array((20, 34, 60)) * 0.35 * night; img = np.clip(f, 0, 255).astype(np.uint8)
+    # eski dik mayın hatları
+    a_old = fade(t, 19.1, 24.0, 0.4) + (fade(t, 0.0, 5.6, 0.4) * 0.6)
+    for (p, q) in OLD_LINES:
+        if a_old > 0:
+            T.dashed(img, cam.p(p), cam.p(q), 1, (60, 60, 64), th=4, dash=14, gap=8)
+    # Nusret
+    if 8.9 <= t <= 19.0:
+        u = prog(t, 9.0, 18.7); pos, d = path_at(NUSRET_PATH, u)
+        q = cam.p(pos); ang = math.atan2(-d[1], d[0] * KX)
+        for j in range(1, 12):
+            pp, _ = path_at(NUSRET_PATH, max(0, u - j * 0.01)); T.circle(img, cam.p(pp), 4 + j * 0.6, (220, 230, 232), -1, a=0.35 - j * 0.028)
+        ship(img, q, ang, ppd_out * 0.012, col=(40, 44, 50), a=fade(t, 8.9, 19.0, 0.3))
+    # mayınlar
+    n_drop = int(26 * prog(t, 16.9, 18.7)) if t < 19 else 26
+    glow = fade(t, 3.9, 5.7, 0.3) + ease(prog(t, 20.5, 21.3)) * (1 - ease(prog(t, 23.5, 24.5))) + ease(prog(t, 46.2, 47.0))
+    if glow > 0:
+        T.line(img, [cam.p(MINE_A), cam.p(MINE_B)], (255, 90, 60), 10, a=min(1, glow) * (0.6 + 0.3 * math.sin(t * 6)))
+    mr = max(5, min(12, ppd_out * 0.0018))
+    for i, m in enumerate(MINES):
+        a = 1.0 if (t >= 19 or i < n_drop) else 0
+        if t < 16.5: a = 0
+        mine_icon(img, cam.p(m), a * (0.6 if 26 < t < 46 else 1), r=mr)
+    # müttefik filo
+    if 0 <= t <= 5.6:
+        for k in range(6):
+            p = cam.p((26.02 + k * 0.03, 39.93 + k * 0.01 + 0.02 * eio(prog(t, 0, 5.6)))); ship(img, p, math.radians(-35), 38, a=fade(t, 0, 5.6, 0.4))
+    if 26.0 <= t <= 46.0:
+        for (nm, k, turn, sink) in ALLIED:
+            p, ang = allied_pos(k, t, turn); q = cam.p(p); L = ppd_out * 0.016; a = fade(t, 26.0, 46.0, 0.4)
+            if sink and t > sink:
+                s = prog(t, sink + 0.3, sink + 2.4); a *= 1 - s
+                ship(img, q + (0, s * 10), ang + s * 0.5, L * (1 - 0.3 * s), col=(120, 70, 60), a=a, tilt=s)
+                if s < 1:
+                    for j in range(5): T.circle(img, q + (math.sin(j * 2 + t * 3) * 20, -j * 12 - (t - sink) * 20), 6 + j * 3, (230, 238, 240), 2, a=(1 - s) * 0.6)
+            else:
+                ship(img, q, ang, L, a=a)
+            if sink: boom(img, q, t, sink)
+            if nm == "INFLEXIBLE": boom(img, q, t, 37.4, 70)
+    # kıyı topçusu
+    BAT = [(26.36, 40.10), (26.40, 40.14), (26.36, 40.165), (26.33, 40.13), (26.22, 40.05)]
+    if 39.2 < t < 43.5:
+        for i, b in enumerate(BAT):
+            q = cam.p(b); ph = ((t - 39.3) * 1.3 + i * 0.37) % 1
+            T.circle(img, q, 14, (40, 34, 30), -1, a=fade(t, 39.3, 43.4, 0.3))
+            if ph < 0.15: T.circle(img, q, 26, (255, 210, 120), -1, a=1 - ph / 0.15)
+            tgt, _ = allied_pos(i % 6, t, ALLIED[i % 6][2]); tq = cam.p(tgt); u = (ph * 1.5)
+            if u < 1:
+                pt = q + (tq - q) * u + (0, -80 * math.sin(math.pi * u)); T.circle(img, pt, 6, (250, 220, 160), -1)
+    im = T.to_pil(img)
+    # etiketler
+    if t < 26 or t > 42.8:
+        T.label(im, tuple(cam.p((26.30, 40.40))), "GELİBOLU YARIMADASI", 30, (250, 236, 220), "sans_b", a=0.85, halo=(120, 60, 46))
+        T.label(im, tuple(cam.p((26.62, 40.05))), "ANADOLU", 34, (250, 236, 220), "sans_b", a=0.85, halo=(120, 60, 46))
+        T.label(im, tuple(cam.p((26.03, 40.00))), "EGE  DENİZİ", 34, (225, 240, 244), "serif_i", a=0.8, halo=(70, 120, 130))
+    if 12.8 < t < 26:
+        T.label(im, tuple(cam.p((26.285, 40.005))), "ERENKÖY KOYU", 34, (255, 244, 220), "sans_b", a=ease(prog(t, 13.4, 14.2)), halo=(60, 70, 90))
+    if 8.9 < t < 19.0:
+        pos, _ = path_at(NUSRET_PATH, prog(t, 9.0, 18.7)); T.label(im, tuple(cam.p(pos) + (0, -50)), "NUSRET", 32, (255, 230, 120), "sans_b", a=fade(t, 9.0, 19.0, 0.3), halo=(20, 20, 30))
+    if 16.9 < t < 19.6 or 46 < t:
+        T.chip(im, (W / 2, 1290), f"{max(1, int(26 * prog(t, 16.9, 18.7))) if t < 20 else 26} MAYIN", a=fade(t, 16.9, 19.6, 0.3) + ease(prog(t, 46.4, 47.0)), size=40)
+    a_d = fade(t, 19.2, 21.4, 0.3); a_p = fade(t, 20.6, 23.9, 0.3)
+    if a_d > 0: T.label(im, tuple(cam.p((26.39, 40.16)) + (0, -60)), "ESKİ HATLAR: DİK", 30, (240, 236, 230), "sans_b", a=a_d, halo=(40, 40, 50))
+    if a_p > 0: T.label(im, tuple(cam.p((MINE_A + MINE_B) / 2) + (40, 70)), "YENİ HAT: SAHİLE PARALEL", 32, (255, 120, 90), "sans_b", a=a_p, halo=(30, 30, 40))
+    if 21.5 < t < 23.9: T.chip(im, (W / 2, 1290), "DÜŞMAN HABERSİZ", a=fade(t, 21.5, 23.9, 0.3), size=36)
+    for (nm, k, turn, sink) in ALLIED:
+        if nm and 32.3 < t < 39.4 and (sink is None or t > sink - 0.2):
+            p, _ = allied_pos(k, t, turn)
+            T.label(im, tuple(cam.p(p) + (0, 55)), nm, 26, (255, 255, 255), "sans_b", a=fade(t, (sink or 37.3) - 0.2, 39.4, 0.3), halo=(150, 40, 30) if sink else (60, 60, 70))
+    if 42.9 < t < 46.2: T.chip(im, (W / 2, 1290), "BOĞAZ DENİZDEN GEÇİLEMEDİ", a=fade(t, 42.9, 46.2, 0.3), size=34)
+    # yuvarlak vinyet: Bouvet batıyor (yandan)
+    a_v = fade(t, 33.3, 35.4, 0.3)
+    if a_v > 0:
+        R = 230; cx, cy = W / 2, 520
+        vin = np.zeros((2 * R, 2 * R, 3), np.uint8); yy = np.linspace(0, 1, 2 * R)[:, None, None]
+        vin[:] = np.clip(np.array((206, 196, 176)) * (1 - yy) + np.array((180, 170, 150)) * yy, 0, 255)
+        sea_y = int(R * 1.15); vin[sea_y:] = (88, 120, 128)
+        s = prog(t, 33.6, 35.3); tilt = s * 0.6; sink = s * 140
+        hull = np.array([(-150, 0), (150, 0), (120, 40), (-130, 40)], float); sup = np.array([(-60, -50), (40, -50), (40, 0), (-60, 0)], float)
+        rot = np.array([[math.cos(tilt), -math.sin(tilt)], [math.sin(tilt), math.cos(tilt)]])
+        for poly, col in ((hull, (60, 60, 66)), (sup, (90, 90, 96))):
+            pts = (poly @ rot.T) + (R, sea_y - 20 + sink); cv2.fillPoly(vin, [np.round(pts * 16).astype(np.int32)], col, cv2.LINE_AA, 4)
+        cv2.rectangle(vin, (0, sea_y), (2 * R, 2 * R), (88, 120, 128), -1)
+        for k in range(5): cv2.circle(vin, (int(R + 40 * math.sin(k * 2.1)), int(sea_y - 30 - k * 40 - s * 60)), 30 + k * 10, (80, 76, 72), -1, cv2.LINE_AA)
+        msk = Image.new("L", (2 * R, 2 * R)); ImageDraw.Draw(msk).ellipse((0, 0, 2 * R - 1, 2 * R - 1), fill=int(255 * a_v))
+        ring = Image.new("RGBA", im.size); ImageDraw.Draw(ring).ellipse((cx - R - 8, cy - R - 8, cx + R + 8, cy + R + 8), fill=(244, 236, 214, int(255 * a_v)))
+        im.alpha_composite(ring); im.paste(Image.fromarray(vin), (int(cx - R), int(cy - R)), msk)
+        T.label(im, (cx, cy + R + 50), "BOUVET", 40, (255, 255, 255), "sans_b", a=a_v, halo=(150, 40, 30))
+    # kartlar
+    T.year_card(im, W / 2, 820, "1915", "8  MART", fade(t, 5.6, 8.9, 0.35), sub="şafak öncesi")
+    T.year_card(im, W / 2, 820, "1915", "18  MART", fade(t, 24.0, 26.2, 0.35))
+    T.chip(im, (W / 2, 190), "ÇANAKKALE BOĞAZI", a=fade(t, 0.2, 52.6, 0.4))
+    return T.from_pil(im)
+
+VIG = T.vignette(None, 0.6)
+def frame(t):
+    img = scene(t).astype(np.float32) * VIG
+    im = T.to_pil(np.clip(img, 0, 255).astype(np.uint8)); T.caption(im, words.at(t))
+    return T.from_pil(im)
+
+def audio(path):
+    n = int(DUR * T.SR); r = np.random.default_rng(2)
+    sea = T.lowpass(T.brown(n, 4), 380) * 0.12; sea *= 0.75 + 0.25 * np.sin(np.arange(n) / T.SR * 2 * math.pi * 0.16)
+    sig = sea.copy()
+    def add(t0, s, g):
+        i = int(t0 * T.SR); j = min(n, i + len(s)); sig[i:j] += s[: j - i] * g
+    horn = np.sin(2 * math.pi * 110 * np.arange(int(2.5 * T.SR)) / T.SR) * np.hanning(int(2.5 * T.SR)); add(1.0, horn, 0.05)
+    for k in range(26): add(16.9 + k * 0.07, T.lowpass(r.standard_normal(int(0.25 * T.SR)), 1200) * np.hanning(int(0.25 * T.SR)), 0.05)
+    for t0, g in ((33.6, 0.8), (35.6, 0.7), (36.7, 0.7), (37.5, 0.5)): add(t0, T.boom(3.0, int(t0 * 7), 38), g)
+    for k in range(10): add(39.4 + k * 0.38, T.boom(1.5, 50 + k, 60), 0.28)
+    fi = np.minimum(1, np.arange(n) / (0.6 * T.SR)); fo = np.minimum(1, (n - np.arange(n)) / (1.2 * T.SR))
+    T.write_audio(path, sig * fi * fo)
+
+if __name__ == "__main__":
+    if STILLS:
+        ims = [cv2.resize(frame(t), (360, 640)) for t in STILLS]
+        cols = 6; rows = [np.hstack(ims[i:i + cols] + [np.zeros_like(ims[0])] * (cols - len(ims[i:i + cols]))) for i in range(0, len(ims), cols)]
+        cv2.imwrite(OUT, np.vstack(rows)[..., ::-1]); sys.exit()
+    wav = OUT + ".wav"; audio(wav)
+    vid = OUT + ".v.mp4"; p = T.encoder(vid)
+    for i in range(int(DUR * FPS)):
+        p.stdin.write(frame(i / FPS).tobytes())
+        if i % 150 == 0: print(i, flush=True)
+    p.stdin.close(); p.wait()
+    os.system(f'ffmpeg -y -v error -i {vid} -i {wav} -c:v copy -c:a aac -b:a 160k -shortest {OUT} && rm {vid} {wav}')
