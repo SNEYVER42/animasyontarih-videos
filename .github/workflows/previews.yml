@@ -1,0 +1,36 @@
+name: previews
+# paylasim/plan.csv'deki her satır için previews/<ad>.mp4 (540p) yoksa final/'den üretir.
+on:
+  push:
+    paths: ['final/**', 'paylasim/plan.csv']
+  workflow_dispatch:
+concurrency: previews
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            paylasim
+            previews
+          sparse-checkout-cone-mode: false
+          fetch-depth: 1
+          filter: blob:none
+      - run: sudo apt-get -qq update && sudo apt-get -qq install -y ffmpeg
+      - name: make previews
+        run: |
+          mkdir -p previews
+          tail -n +2 paylasim/plan.csv | python3 -c "import csv,sys;[print(r[1][:-4],r[1]) for r in csv.reader(sys.stdin) if len(r)>1 and r[1].endswith('.mp4')]" | while read k f; do
+            [ -f "previews/$k.mp4" ] && continue
+            url="https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/main/final/$f"
+            curl -sfL -o /tmp/in.mp4 "$url" || { echo "yok: $f"; continue; }
+            ffmpeg -nostdin -v error -y -i /tmp/in.mp4 -vf scale=540:-2 -c:v libx264 -preset veryfast -crf 30 -c:a aac -b:a 96k -movflags +faststart "previews/$k.mp4" && echo "ok: $k"
+            rm -f /tmp/in.mp4
+          done
+      - name: commit
+        run: |
+          git config user.name github-actions; git config user.email actions@github.com
+          git add previews
+          git diff --cached --quiet || { git commit -m "previews"; git pull --rebase -q; git push; }

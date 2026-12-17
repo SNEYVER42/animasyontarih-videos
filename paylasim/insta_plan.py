@@ -1,0 +1,94 @@
+"""@animasyontarih: Buffer <-> plan.csv esitle, kanali 10 planliya tamamla (gunde 1: 17-22).
+MODE=probe: sema + org/kanal listesi yazdirir. MODE=dry: yapacagini yazar. MODE=live: planlar.
+Buffer GraphQL semasi dogrulanmadi: ilk calistirmada probe/dry bak.
+Org/kanal id: BUFFER_ORG / BUFFER_CHANNEL env verilmezse token'in hesabindan otomatik bulunur
+(tek org + tek instagram kanali olmali)."""
+import csv, io, json, os, random, re, subprocess, sys, urllib.request
+from datetime import datetime, timedelta, timezone
+TR = timezone(timedelta(hours=3)); MODE = os.environ.get("MODE", "dry")
+TOKEN = os.environ["BUFFER_TOKEN_ANIM"]; API = os.environ.get("BUFFER_API", "https://api.buffer.com")
+AYLAR = ["Oca","Şub","Mar","Nis","May","Haz","Tem","Ağu","Eyl","Eki","Kas","Ara"]
+RAW = "https://raw.githubusercontent.com/SNEYVER42/animasyontarih-videos/main/final/"
+SLOTS = ((17, 22),)  # gunde 1 paylasim, 17:00-22:00 arasi
+COL = 2  # plan.csv: başlık,dosya,animasyontarih
+
+def gql(q, v=None):
+    r = urllib.request.Request(API, json.dumps({"query": q, "variables": v or {}}).encode(),
+        {"Authorization": "Bearer " + TOKEN, "Content-Type": "application/json"})
+    d = json.load(urllib.request.urlopen(r, timeout=60))
+    if d.get("errors"): sys.exit("GQL HATA: " + json.dumps(d["errors"], ensure_ascii=False)[:1500])
+    return d["data"]
+
+def orgs():
+    return gql('{account{organizations{id name}}}')["account"]["organizations"]
+def channels(o):
+    return gql('query($o:OrganizationId!){channels(input:{organizationId:$o}){id name service}}', {"o": o})["channels"]
+
+if MODE == "probe":
+    for t in ("Query", "AssetInput", "Mutation"):
+        d = gql('query($n:String!){__type(name:$n){name inputFields{name type{name kind ofType{name kind ofType{name}}}} fields{name args{name type{name kind ofType{name}}}}}}', {"n": t})
+        print(t, json.dumps(d["__type"], ensure_ascii=False)[:6000])
+    for o in orgs(): print("ORG", o["id"], o["name"], "KANALLAR", channels(o["id"]))
+    sys.exit()
+
+ORG = os.environ.get("BUFFER_ORG") or None
+if not ORG:
+    os_ = orgs()
+    if len(os_) != 1: sys.exit(f"Birden fazla org var, BUFFER_ORG ver: {os_}")
+    ORG = os_[0]["id"]
+CH = os.environ.get("BUFFER_CHANNEL") or None
+if not CH:
+    ig = [c for c in channels(ORG) if c["service"] == "instagram"]
+    if len(ig) != 1: sys.exit(f"Tek instagram kanali bulunamadi, BUFFER_CHANNEL ver: {ig}")
+    CH = ig[0]["id"]; print("kanal:", ig[0]["name"], CH)
+
+def posts(ch):
+    out, after = [], None
+    while True:
+        d = gql('query($o:OrganizationId!,$c:[ChannelId!],$a:String){posts(input:{organizationId:$o,filter:{channelIds:$c,status:[scheduled,sent,draft,error]},sort:[{field:dueAt,direction:asc}]},first:100,after:$a){edges{node{id status dueAt assets{source}}}pageInfo{endCursor hasNextPage}}}',
+                {"o": ORG, "c": [ch], "a": after})["posts"]
+        out += [e["node"] for e in d["edges"]]
+        if not d["pageInfo"]["hasNextPage"]: return out
+        after = d["pageInfo"]["endCursor"]
+
+raw = open("paylasim/plan.csv", encoding="utf-8-sig").read()
+FINAL = set(subprocess.check_output(["git","ls-tree","--name-only","HEAD","final/"],text=True).replace("final/","").split())
+rows = list(csv.reader(raw.splitlines())); hdr, body = rows[0], [r for r in rows[1:] if len(r) > COL]
+now = datetime.now(TR); sent_n = new = 0
+def fmt(dt): return f"{dt.day} {AYLAR[dt.month-1]} {dt:%H:%M} planlı"
+ps = posts(CH); hata = [p["id"] for p in ps if p["status"] == "error"]
+by = {}
+for p in ps:
+    if p["dueAt"]: by[datetime.fromisoformat(p["dueAt"].replace("Z", "+00:00")).astimezone(TR).strftime("%Y-%m-%d %H:%M")] = p
+for r in body:  # planli -> paylasildi (Buffer'da gonderilmis ise)
+    m = re.match(r"(\d+) (\w+) (\d\d:\d\d) planlı", r[COL])
+    if m:
+        mo = AYLAR.index(m[2]) + 1; yr = now.year + (1 if mo < now.month - 6 else 0)
+        p = by.get(f"{yr}-{mo:02d}-{int(m[1]):02d} {m[3]}")
+        if p and p["status"] == "sent": r[COL] = f"paylaşıldı {m[1]} {m[2]}"; sent_n += 1
+sched = [datetime.fromisoformat(p["dueAt"].replace("Z", "+00:00")).astimezone(TR) for p in ps if p["status"] == "scheduled"]
+used = {(a.get('source') or '').rsplit('/', 1)[-1] for p in ps for a in (p.get('assets') or [])}  # Buffer'da zaten olan videolar
+need = 10 - len(sched)
+stock = [r for r in body if r[COL] == "sırada" and r[1] in FINAL and r[1] not in used]  # plan.csv sirasiyla
+day = now.replace(hour=0, minute=0, second=0, microsecond=0)
+while need > 0 and stock and day < now + timedelta(days=30):
+    for lo, hi in SLOTS:
+        if need <= 0 or not stock: break
+        if any(s.date() == day.date() and lo <= s.hour < hi for s in sched): continue
+        for _ in range(20):
+            due = day.replace(hour=random.randint(lo, hi - 1), minute=random.randint(0, 59))
+            if due > now + timedelta(minutes=15) and all(abs((due - s).total_seconds()) > 1800 for s in sched): break
+        else: continue
+        r = stock.pop(0)
+        text = f"{r[0]} 🗺️ Sence bu olay tarihi nasıl değiştirdi? Yorumlara yaz 👇\n\n#tarih #animasyon #keşfet #reels"
+        print(f"[{MODE}] {r[1]} -> {due:%Y-%m-%d %H:%M}")
+        if MODE == "live":
+            gql('mutation($i:CreatePostInput!){createPost(input:$i){__typename}}', {"i": {"channelId": CH, "schedulingType": "automatic", "mode": "customScheduled",
+                "dueAt": due.isoformat(), "text": text, "needsApproval": False, "assets": [{"video": {"url": RAW + r[1]}}], "metadata": {"instagram": {"type": "reel", "shouldShareToFeed": True}}}})
+            r[COL] = fmt(due)
+        sched.append(due); need -= 1; new += 1
+    day += timedelta(days=1)
+if MODE == "live" or sent_n:
+    b = io.StringIO(); w = csv.writer(b, lineterminator="\n"); w.writerow(hdr); w.writerows(body)
+    open("paylasim/plan.csv", "wb").write(b"\xef\xbb\xbf" + b.getvalue().encode())
+print(f"yeni={new} paylasildi={sent_n} hata={hata}")

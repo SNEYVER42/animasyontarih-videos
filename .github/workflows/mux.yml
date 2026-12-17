@@ -1,0 +1,30 @@
+name: mux-voice
+on:
+  push:
+    paths: ["jobs/*.json"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  mux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg jq
+      - name: Download audio and mux
+        run: |
+          mkdir -p final
+          for job in jobs/*.json; do
+            name=$(jq -r .name "$job"); url=$(jq -r .audio_url "$job"); video=$(jq -r .video "$job")
+            [ -f "final/$name.mp4" ] && continue
+            curl -sfL -o /tmp/a.mp3 "$url" || { echo "audio download failed: $name"; continue; }
+            ffmpeg -y -v error -i "$video" -i /tmp/a.mp3 -filter_complex "[1:a]adelay=150:all=1,volume=1.6[v];[0:a]volume=0.35[b];[v][b]amix=inputs=2:duration=longest:normalize=0,alimiter=limit=0.95[a]" -map 0:v -map "[a]" -c:v copy -c:a aac -b:a 192k -ac 2 -shortest -movflags +faststart "final/$name.mp4"
+            echo "done: $name"
+          done
+      - name: Commit
+        run: |
+          git config user.name "animasyontarih-bot"; git config user.email "bot@users.noreply.github.com"
+          git add final; git diff --cached --quiet || git commit -m "Muxed narrated videos"
+          git pull --rebase -q || true
+          git push

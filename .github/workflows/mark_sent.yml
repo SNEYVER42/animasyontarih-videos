@@ -1,0 +1,17 @@
+name: mark-sent
+on:
+  schedule: [{cron: '40 20 * * *'}]   # 23:40 TR, günün paylaşımından sonra
+  workflow_dispatch:
+permissions: {contents: write, actions: write}
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 .github/scripts/mark_sent.py
+      - run: |
+          git diff --quiet && exit 0
+          git config user.name bot && git config user.email bot@users.noreply.github.com
+          git commit -qam "paylaşılanlar işaretlendi" && (git push || (git pull --rebase -q && git push))
+          gh workflow run panel.yml
+        env: {GH_TOKEN: '${{ github.token }}'}
