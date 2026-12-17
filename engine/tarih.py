@@ -409,3 +409,25 @@ def sea_bg(seed=4, top=(60, 120, 150), bot=(20, 62, 88), hz=None):
     for _ in range(900):
         x, y = int(r.integers(0, W)), int(r.integers(0, H)); w = int(r.integers(10, 40)); d.arc((x, y, x + w, y + w // 3), 200, 340, fill=(150, 200, 214), width=2)
     return np.array(pil)
+
+def vgrad(c1, c2, w=W, h=H):
+    yy = np.linspace(0, 1, h)[:, None, None]; return np.broadcast_to(np.array(c1, np.float32) * (1 - yy) + np.array(c2, np.float32) * yy, (h, w, 3)).copy()
+
+def rider(d, x, y, s, coat=(180, 30, 36), horse=(120, 80, 50), wings=True, t=0.0, a=255):
+    """Yandan dörtnala süvari (kanatlı hüsar)."""
+    g = math.sin(t * 14 + x * 0.05)
+    for k, (lx, ph) in enumerate(((-26, 0), (-18, 1.6), (22, 0.8), (30, 2.4))):
+        sw = math.sin(t * 14 + ph + x * 0.05) * 14
+        d.line([(x + lx * s, y + 6 * s), (x + (lx + sw) * s, y + 34 * s)], fill=tuple(int(c * 0.8) for c in horse) + (a,), width=max(2, int(5 * s)))
+    d.ellipse((x - 36 * s, y - 14 * s + g * s, x + 36 * s, y + 16 * s + g * s), fill=horse + (a,))
+    d.polygon([(x + 26 * s, y - 6 * s + g * s), (x + 48 * s, y - 34 * s + g * s), (x + 60 * s, y - 28 * s + g * s), (x + 40 * s, y + 2 * s + g * s)], fill=horse + (a,))
+    d.line([(x - 36 * s, y - 4 * s), (x - 52 * s, y + 10 * s)], fill=(60, 40, 30, a), width=max(2, int(5 * s)))
+    d.rectangle((x - 8 * s, y - 44 * s + g * s, x + 10 * s, y - 10 * s + g * s), fill=coat + (a,))
+    d.ellipse((x - 7 * s, y - 60 * s + g * s, x + 9 * s, y - 44 * s + g * s), fill=(236, 200, 168, a))
+    d.pieslice((x - 9 * s, y - 66 * s + g * s, x + 11 * s, y - 50 * s + g * s), 180, 360, fill=(200, 200, 210, a))
+    d.line([(x + 6 * s, y - 34 * s + g * s), (x + 70 * s, y - 70 * s + g * s)], fill=(90, 70, 50, a), width=max(2, int(3 * s)))
+    d.polygon([(x + 70 * s, y - 70 * s + g * s), (x + 84 * s, y - 72 * s + g * s), (x + 74 * s, y - 62 * s + g * s)], fill=(200, 40, 40, a))
+    if wings:
+        for j in range(7):
+            ang = math.radians(200 + j * 14); r1, r2 = 20 * s, 62 * s
+            d.line([(x - 10 * s + math.cos(ang) * r1, y - 30 * s + g * s + math.sin(ang) * r1), (x - 10 * s + math.cos(ang) * r2, y - 30 * s + g * s + math.sin(ang) * r2)], fill=(248, 246, 238, a), width=max(2, int(4 * s)))
