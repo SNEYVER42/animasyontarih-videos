@@ -1,0 +1,268 @@
+"""@animasyontarih ortak çizim motoru: harita, globe, kamera, işaretler, kartlar, altyazı, fon sesi.
+1080x1920, 30 fps. Haritalar büyük ölçekte bir kez çizilir, kare başına warpAffine ile kırpılır (titremesiz)."""
+import json, math, os, subprocess
+import numpy as np, cv2
+from PIL import Image, ImageDraw, ImageFont, ImageFilter
+
+W, H, FPS = 1080, 1920, 30
+HERE = os.path.dirname(os.path.abspath(__file__))
+GF = "/usr/share/fonts/truetype/google-fonts/ofl/"
+FONT = {
+    "serif": GF + "crimsontext/CrimsonText-SemiBold.ttf",
+    "serif_b": GF + "crimsontext/CrimsonText-Bold.ttf",
+    "serif_i": GF + "crimsontext/CrimsonText-Italic.ttf",
+    "sans_b": GF + "firasans/FiraSans-Bold.ttf",
+    "sans": GF + "firasans/FiraSans-Medium.ttf",
+    "num": GF + "crimsontext/CrimsonText-Bold.ttf",
+}
+_fc = {}
+def font(k, s):
+    if (k, s) not in _fc: _fc[(k, s)] = ImageFont.truetype(FONT[k], s)
+    return _fc[(k, s)]
+
+# ---------- zaman yardımcıları ----------
+def clamp(x, a=0.0, b=1.0): return max(a, min(b, x))
+def ease(x): x = clamp(x); return x * x * (3 - 2 * x)
+def eio(x): x = clamp(x); return 0.5 - 0.5 * math.cos(math.pi * x)
+def prog(t, a, b): return clamp((t - a) / (b - a)) if b > a else float(t >= a)
+def fade(t, a, b, d=0.35):  # a-b arası görünür, kenarlarda yumuşak
+    return min(ease(prog(t, a, a + d)), 1 - ease(prog(t, b - d, b)))
+
+# ---------- renkler (T1: soluk bej harita) ----------
+LAND = (226, 214, 186); LAND2 = (210, 196, 164); SEA = (176, 196, 200); SEA2 = (160, 182, 190)
+COAST = (120, 104, 80); RED = (196, 52, 40); GOLD = (214, 170, 82); INK = (44, 36, 28); DARK = (30, 28, 26)
+
+def load_world():
+    p = os.path.join(HERE, "world-110m.geojson")
+    polys = []
+    for f in json.load(open(p))["features"]:
+        g = f["geometry"]; cs = g["coordinates"] if g["type"] == "MultiPolygon" else [g["coordinates"]]
+        for poly in cs: polys.append(np.array(poly[0], float))
+    return polys
+
+def noise(h, w, scale, seed):
+    r = np.random.default_rng(seed)
+    n = r.random((max(2, h // scale), max(2, w // scale))).astype(np.float32)
+    return cv2.resize(n, (w, h), interpolation=cv2.INTER_CUBIC)
+
+class Map:
+    """Equirect büyük harita. ppd = derece başına piksel."""
+    def __init__(self, lon0, lon1, lat0, lat1, ppd, extra=(), seed=1, grid=10):
+        self.lon0, self.lat1, self.ppd = lon0, lat1, ppd
+        w, h = int((lon1 - lon0) * ppd), int((lat1 - lat0) * ppd)
+        self.w, self.h = w, h
+        sea = np.zeros((h, w, 3), np.float32); sea[:] = SEA
+        n = noise(h, w, 60, seed)[..., None]; sea = sea * (0.975 + 0.035 * n) * (0.985 + 0.03 * noise(h, w, 4, seed + 5)[..., None])
+        # seyrek kısa dalga işaretleri
+        wv = np.zeros((h, w), np.uint8); r = np.random.default_rng(seed + 9)
+        n_marks = int(w * h / 9000)
+        for x, y in zip(r.integers(0, w, n_marks), r.integers(0, h, n_marks)):
+            cv2.ellipse(wv, (int(x), int(y)), (9, 4), 0, 200, 340, 255, 1, cv2.LINE_AA)
+            cv2.ellipse(wv, (int(x) + 16, int(y)), (9, 4), 0, 200, 340, 255, 1, cv2.LINE_AA)
+        sea = sea * (1 - 0.10 * wv[..., None].astype(np.float32) / 255)
+        mask = np.zeros((h, w), np.uint8)
+        pts = [self.xy(p) for p in load_world()] + [self.xy(np.array(e, float)) for e in extra]
+        for p in pts: cv2.fillPoly(mask, [np.round(p * 16).astype(np.int32)], 255, cv2.LINE_AA, 4)
+        m = cv2.GaussianBlur(mask, (0, 0), 0.6).astype(np.float32)[..., None] / 255
+        land = np.zeros((h, w, 3), np.float32); land[:] = LAND
+        ln = noise(h, w, 25, seed + 1)[..., None]; ln2 = noise(h, w, 140, seed + 2)[..., None]
+        land = land * (0.9 + 0.1 * ln) - np.array(LAND) * 0.06 * ln2 + np.array(LAND2) * 0.0
+        # kıyı içi koyu şerit (kâğıt harita hissi)
+        inner = cv2.GaussianBlur(mask, (0, 0), ppd * 0.25 + 2).astype(np.float32)[..., None] / 255
+        land = land * (0.9 + 0.1 * inner)
+        # sığ su açık halka
+        halo = cv2.GaussianBlur(mask, (0, 0), ppd * 0.5 + 3).astype(np.float32)[..., None] / 255
+        sea = sea + (np.array((215, 226, 224)) - sea) * np.clip(halo * 1.4, 0, 0.55)
+        img = sea * (1 - m) + land * m
+        edge = cv2.morphologyEx(mask, cv2.MORPH_GRADIENT, np.ones((3, 3), np.uint8)).astype(np.float32)[..., None] / 255
+        img = img * (1 - edge * 0.7) + np.array(COAST) * edge * 0.7
+        if grid:
+            g = np.zeros((h, w), np.uint8)
+            for lo in range(int(math.ceil(lon0 / grid)) * grid, int(lon1) + 1, grid):
+                x = int((lo - lon0) * ppd); cv2.line(g, (x, 0), (x, h), 255, 1)
+            for la in range(int(math.ceil(lat0 / grid)) * grid, int(lat1) + 1, grid):
+                y = int((lat1 - la) * ppd); cv2.line(g, (0, y), (w, y), 255, 1)
+            img = img * (1 - g[..., None] / 255 * 0.08)
+        self.img = np.clip(img, 0, 255).astype(np.uint8)
+        self.mask = mask
+
+    def xy(self, lonlat):
+        a = np.asarray(lonlat, float)
+        return np.stack([(a[..., 0] - self.lon0) * self.ppd, (self.lat1 - a[..., 1]) * self.ppd], -1)
+
+class Cam:
+    """Haritada merkez (lon,lat) ve görünür genişlik (derece) -> çıktı."""
+    def __init__(self, m, lon, lat, span):
+        self.m = m; s = W / (span * m.ppd)
+        cx, cy = m.xy((lon, lat))
+        self.A = np.array([[s, 0, W / 2 - s * cx], [0, s, H / 2 - s * cy]], np.float64)
+    def render(self):
+        return cv2.warpAffine(self.m.img, self.A, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+    def p(self, lonlat):
+        x, y = self.m.xy(lonlat)
+        return np.array([self.A[0, 0] * x + self.A[0, 2], self.A[1, 1] * y + self.A[1, 2]])
+
+def lerp_cam(m, keys, t):
+    """keys: [(t, lon, lat, span)], log-span ve merkez eio ile interpolasyon."""
+    if t <= keys[0][0]: k = keys[0]; return Cam(m, k[1], k[2], k[3])
+    for a, b in zip(keys, keys[1:]):
+        if t <= b[0]:
+            u = eio(prog(t, a[0], b[0]))
+            sp = math.exp(math.log(a[3]) * (1 - u) + math.log(b[3]) * u)
+            return Cam(m, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u, sp)
+    k = keys[-1]; return Cam(m, k[1], k[2], k[3])
+
+# ---------- çizim (BGR değil RGB; cv2 ile AA) ----------
+S = 16
+def P(p): return (int(round(p[0] * S)), int(round(p[1] * S)))
+def circle(img, c, r, col, th=-1, a=1.0):
+    if a <= 0: return
+    o = img.copy() if a < 1 else img
+    cv2.circle(o, P(c), int(r * S), col, th if th < 0 else max(1, int(th)), cv2.LINE_AA, 4)
+    if a < 1: cv2.addWeighted(o, a, img, 1 - a, 0, img)
+def line(img, pts, col, th, a=1.0):
+    if a <= 0 or len(pts) < 2: return
+    o = img.copy() if a < 1 else img
+    cv2.polylines(o, [np.array([P(p) for p in pts], np.int32)], False, col, max(1, int(th)), cv2.LINE_AA, 4)
+    if a < 1: cv2.addWeighted(o, a, img, 1 - a, 0, img)
+
+def marker(img, c, t0, t, col=RED, r=13):
+    """Kırmızı nokta + nabız halkası."""
+    u = prog(t, t0, t0 + 0.4)
+    if u <= 0: return
+    rr = r * (0.3 + 0.7 * ease(u) + 0.15 * math.sin(min(u, 1) * math.pi))
+    ph = ((t - t0) % 1.4) / 1.4
+    circle(img, c, r + 40 * ph, col, 3, a=(1 - ph) * 0.8 * ease(u))
+    circle(img, c, rr + 4, (250, 244, 230), -1, a=ease(u)); circle(img, c, rr, col, -1, a=ease(u))
+
+def dashed(img, a, b, u, col, th=5, dash=22, gap=14):
+    """a->b kesikli çizgi, u oranında çizilmiş."""
+    a, b = np.array(a, float), np.array(b, float); L = np.linalg.norm(b - a)
+    if L < 1 or u <= 0: return
+    d = (b - a) / L; s = 0.0; end = L * clamp(u)
+    while s < end:
+        e = min(s + dash, end); line(img, [a + d * s, a + d * e], col, th); s += dash + gap
+
+# ---------- PIL katmanları ----------
+def to_pil(img): return Image.fromarray(img).convert("RGBA")
+def from_pil(im): return np.array(im.convert("RGB"))
+
+def text_size(f, s):
+    b = f.getbbox(s); return b[2] - b[0], b[3] - b[1], b
+def label(im, xy, s, size=34, col=(60, 48, 36), k="sans_b", a=1.0, anchor="mm", spacing=3, halo=(240, 232, 214)):
+    if a <= 0: return
+    lay = Image.new("RGBA", im.size); d = ImageDraw.Draw(lay)
+    f = font(k, size)
+    s2 = " ".join(s) if spacing and k.startswith("sans") and s.isupper() and len(s) < 22 else s
+    d.text(xy, s2, font=f, fill=halo + (int(220 * a),), anchor=anchor, stroke_width=5, stroke_fill=halo + (int(200 * a),))
+    d.text(xy, s2, font=f, fill=col + (int(255 * a),), anchor=anchor)
+    im.alpha_composite(lay)
+
+def chip(im, xy, s, a=1.0, size=30, bg=(38, 34, 30), fg=(240, 226, 190), border=GOLD):
+    """Üstte küçük başlık rozeti (T1 tarzı)."""
+    if a <= 0: return
+    lay = Image.new("RGBA", im.size); d = ImageDraw.Draw(lay); f = font("sans_b", size)
+    s = "  ".join(s.split(" ")); w, h, b = text_size(f, s)
+    x, y = xy; pad = 22
+    box = (x - w / 2 - pad, y - h / 2 - 14, x + w / 2 + pad, y + h / 2 + 16)
+    d.rounded_rectangle(box, 12, fill=bg + (int(230 * a),), outline=border + (int(255 * a),), width=3)
+    d.text((x, y), s, font=f, fill=fg + (int(255 * a),), anchor="mm")
+    im.alpha_composite(lay)
+
+def card(im, box, a=1.0, bg=(36, 33, 30), border=GOLD, r=18):
+    if a <= 0: return
+    lay = Image.new("RGBA", im.size); d = ImageDraw.Draw(lay)
+    x0, y0, x1, y1 = box
+    sh = Image.new("RGBA", im.size); ImageDraw.Draw(sh).rounded_rectangle((x0 + 8, y0 + 14, x1 + 8, y1 + 14), r, fill=(0, 0, 0, int(110 * a)))
+    im.alpha_composite(sh.filter(ImageFilter.GaussianBlur(14)))
+    d.rounded_rectangle(box, r, fill=bg + (int(236 * a),), outline=border + (int(255 * a),), width=3)
+    im.alpha_composite(lay)
+
+def year_card(im, cx, cy, big, small, a, sub=None):
+    if a <= 0: return
+    f = font("num", 170); w, h, _ = text_size(f, big)
+    bw = max(w + 120, 520); card(im, (cx - bw / 2, cy - 150, cx + bw / 2, cy + 150 + (40 if sub else 0)), a)
+    lay = Image.new("RGBA", im.size); d = ImageDraw.Draw(lay)
+    d.text((cx, cy - 92), "  ".join(small.split(" ")), font=font("sans_b", 30), fill=GOLD + (int(255 * a),), anchor="mm")
+    d.text((cx, cy + 20), big, font=f, fill=(246, 236, 210, int(255 * a)), anchor="mm")
+    if sub: d.text((cx, cy + 140), sub, font=font("serif_i", 40), fill=(220, 206, 176, int(255 * a)), anchor="mm")
+    im.alpha_composite(lay)
+
+def caption(im, word, a=1.0, y=1560):
+    """Tek kelime altyazı: küçük, serif, koyu yarı saydam şerit."""
+    if not word or a <= 0: return
+    f = font("serif_b", 64); w, h, b = text_size(f, word)
+    lay = Image.new("RGBA", im.size); d = ImageDraw.Draw(lay)
+    d.rounded_rectangle((W / 2 - w / 2 - 30, y - 50, W / 2 + w / 2 + 30, y + 46), 16, fill=(24, 22, 20, int(200 * a)))
+    d.text((W / 2, y), word, font=f, fill=(250, 242, 222, int(255 * a)), anchor="mm")
+    im.alpha_composite(lay)
+
+def vignette(img, k=0.55):
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    r = np.sqrt(((xx - W / 2) / (W * 0.62)) ** 2 + ((yy - H / 2) / (H * 0.6)) ** 2)
+    v = np.clip(1 - k * np.clip(r - 0.55, 0, 1) ** 1.6, 0, 1)
+    top = np.clip(yy / 260, 0.72, 1); bot = np.clip(1 - (yy - (H - 420)) / 420 * 0.45, 0.55, 1)
+    return (v * top * np.where(yy > H - 420, bot, 1))[..., None].astype(np.float32)
+
+class Words:
+    def __init__(self, words): self.w = [w for w in words if w.get("type", "word") == "word"]
+    def at(self, t):
+        for x in self.w:
+            if x["start"] - 0.02 <= t < x["end"] + 0.12:
+                s = x["text"].strip("\"'“”.,:;!?")
+                return s
+        return None
+
+# ---------- globe (ortografik, kare başına remap) ----------
+class Globe:
+    def __init__(self, tex_ppd=12, seed=5):
+        self.m = Map(-180, 180, -90, 90, tex_ppd, seed=seed, grid=15)
+    def render(self, lon0, lat0, R, cx, cy, ring_fn=None):
+        xs = np.arange(W, dtype=np.float32); ys = np.arange(H, dtype=np.float32)
+        x0, x1 = int(max(0, cx - R - 2)), int(min(W, cx + R + 2)); y0, y1 = int(max(0, cy - R - 2)), int(min(H, cy + R + 2))
+        X, Y = np.meshgrid((xs[x0:x1] - cx) / R, -(ys[y0:y1] - cy) / R)
+        rho2 = X * X + Y * Y; inside = rho2 <= 1
+        Z = np.sqrt(np.clip(1 - rho2, 0, 1))
+        la0, lo0 = math.radians(lat0), math.radians(lon0)
+        lat = np.arcsin(np.clip(Z * math.sin(la0) + Y * math.cos(la0), -1, 1))
+        lon = lo0 + np.arctan2(X, Z * math.cos(la0) - Y * math.sin(la0))
+        mx = ((np.degrees(lon) + 180) % 360) * self.m.ppd; my = (90 - np.degrees(lat)) * self.m.ppd
+        out = cv2.remap(self.m.img, mx.astype(np.float32), my.astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP).astype(np.float32)
+        shade = (0.55 + 0.45 * Z)[..., None]
+        out = out * shade
+        if ring_fn is not None: out = ring_fn(out, lat, lon)
+        # yumuşak kenar
+        edge = np.clip((1 - np.sqrt(rho2)) * R / 1.5, 0, 1)[..., None]
+        return (x0, y0, out, edge * inside[..., None])
+
+def ang_dist(lat, lon, lat0d, lon0d):
+    la0, lo0 = math.radians(lat0d), math.radians(lon0d)
+    c = np.sin(lat) * math.sin(la0) + np.cos(lat) * math.cos(la0) * np.cos(lon - lo0)
+    return np.degrees(np.arccos(np.clip(c, -1, 1)))
+
+# ---------- ses ----------
+SR = 44100
+def brown(n, seed):
+    r = np.random.default_rng(seed); x = np.cumsum(r.standard_normal(n)); x -= np.convolve(x, np.ones(4410) / 4410, "same")
+    return x / (np.abs(x).max() + 1e-9)
+def lowpass(x, fc):
+    a = math.exp(-2 * math.pi * fc / SR); y = np.empty_like(x); s = 0.0
+    for i in range(0, len(x)): s = (1 - a) * x[i] + a * s; y[i] = s
+    return y
+def boom(dur, seed, f=45.0):
+    n = int(dur * SR); t = np.arange(n) / SR; r = np.random.default_rng(seed)
+    env = np.exp(-t * 2.2) * (1 - np.exp(-t * 60))
+    s = np.sin(2 * math.pi * f * t * (1 - 0.25 * t / dur)) * 0.8 + r.standard_normal(n) * 0.25
+    k = np.ones(40) / 40; s = np.convolve(s, k, "same")
+    return s * env
+
+def write_audio(path, sig):
+    sig = sig / (np.abs(sig).max() + 1e-9) * 0.7
+    st = np.stack([sig, sig], 1); pcm = (st * 32767).astype(np.int16)
+    import wave
+    with wave.open(path, "wb") as w:
+        w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes(pcm.tobytes())
+
+def encoder(path):
+    return subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
+                             "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p", path], stdin=subprocess.PIPE)
