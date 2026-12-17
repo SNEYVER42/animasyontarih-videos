@@ -4,6 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       mode: {description: 'probe | dry | live', default: 'dry'}
+      types: {description: 'probe: GraphQL tip adlari (bosluklu)', default: ''}
 permissions:
   contents: write
 concurrency: insta-plan
@@ -21,6 +22,7 @@ jobs:
         env:
           BUFFER_TOKEN_ANIM: ${{ secrets.ANIMASYON_BUFFER }}
           MODE: ${{ github.event.inputs.mode || 'live' }}
+          PROBE_TYPES: ${{ github.event.inputs.types }}
       - name: Commit
         run: |
           git config user.name "animasyontarih-bot"; git config user.email "bot@users.noreply.github.com"

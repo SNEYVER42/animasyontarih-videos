@@ -25,7 +25,7 @@ def channels(o):
     return gql('query($o:OrganizationId!){channels(input:{organizationId:$o}){id name service}}', {"o": o})["channels"]
 
 if MODE == "probe":
-    for t in ("Query", "AssetInput", "Mutation"):
+    for t in (os.environ.get("PROBE_TYPES") or "Query AssetInput Mutation").split():
         d = gql('query($n:String!){__type(name:$n){name inputFields{name type{name kind ofType{name kind ofType{name}}}} fields{name args{name type{name kind ofType{name}}}}}}', {"n": t})
         print(t, json.dumps(d["__type"], ensure_ascii=False)[:6000])
     for o in orgs(): print("ORG", o["id"], o["name"], "KANALLAR", channels(o["id"]))
