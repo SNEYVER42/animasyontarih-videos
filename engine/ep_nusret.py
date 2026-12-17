@@ -56,6 +56,7 @@ def ship(img, c, ang, L, col=(96, 100, 108), a=1.0, tilt=0.0):
     cv2.polylines(o, [np.array([T.P(p) for p in hull], np.int32)], True, (40, 40, 44), 2 * T.S // 8 or 1, cv2.LINE_AA, 4)
     for k in (0.28, -0.3): T.circle(o, c + f * L * k, L * 0.06, (60, 62, 68), -1)
     T.line(o, [c + f * L * 0.05, c - f * L * 0.1], (50, 50, 54), max(2, L * 0.05))
+    T.line(o, [c + f * L * 0.42, c + f * L * 0.18], (220, 220, 214), max(2, L * 0.025))
     if a < 1: cv2.addWeighted(o, a, img, 1 - a, 0, img)
 
 def boom(img, c, t, t0, R=90):
@@ -74,10 +75,10 @@ def mine_icon(img, c, a, r=9):
         ang = k * math.pi / 3; T.line(img, [c + np.array((math.cos(ang), math.sin(ang))) * r, c + np.array((math.cos(ang), math.sin(ang))) * (r + 5)], (30, 28, 26), 3)
 
 ALLIED = [  # (ad, sıra, dönüş noktası, batış zamanı)
-    ("BOUVET", 0, (26.300, 40.045), 33.5), ("IRRESISTIBLE", 1, (26.318, 40.060), 35.5), ("OCEAN", 2, (26.333, 40.072), 36.6),
-    ("INFLEXIBLE", 3, (26.290, 40.058), None), (None, 4, (26.26, 40.08), None), (None, 5, (26.24, 40.07), None)]
+    ("BOUVET", 0, (26.284, 40.044), 33.5), ("IRRESISTIBLE", 1, (26.312, 40.066), 35.5), ("OCEAN", 2, (26.336, 40.084), 36.6),
+    ("INFLEXIBLE", 3, (26.258, 40.070), None), (None, 4, (26.232, 40.092), None), (None, 5, (26.215, 40.058), None)]
 def allied_pos(k, t, turn):
-    start = np.array((26.12 + k * 0.012, 39.97 - k * 0.006)); mid = np.array((26.22 + 0.01 * (k % 2), 40.06 + 0.008 * k))
+    start = np.array((26.13 - k * 0.03, 39.985 - k * 0.012)); mid = np.array((26.20 + 0.018 * (k % 3), 40.025 + 0.016 * k))
     u1 = eio(prog(t, 26.2, 29.5)); u2 = eio(prog(t, 29.3, 32.3))
     if t < 29.3: p = start + (mid - start) * u1; d = mid - start
     else: p = mid + (np.array(turn) - mid) * u2; d = np.array(turn) - mid
@@ -102,13 +103,13 @@ def scene(t):
         q = cam.p(pos); ang = math.atan2(-d[1], d[0] * KX)
         for j in range(1, 12):
             pp, _ = path_at(NUSRET_PATH, max(0, u - j * 0.01)); T.circle(img, cam.p(pp), 4 + j * 0.6, (220, 230, 232), -1, a=0.35 - j * 0.028)
-        ship(img, q, ang, ppd_out * 0.018, col=(40, 44, 50), a=fade(t, 8.9, 19.0, 0.3))
+        ship(img, q, ang, max(90, ppd_out * 0.035), col=(40, 44, 50), a=fade(t, 8.9, 19.0, 0.3))
     # mayınlar
     n_drop = int(26 * prog(t, 16.9, 18.7)) if t < 19 else 26
     glow = fade(t, 3.9, 5.7, 0.3) + ease(prog(t, 20.5, 21.3)) * (1 - ease(prog(t, 23.5, 24.5))) + ease(prog(t, 46.2, 47.0))
     if glow > 0:
         T.line(img, [cam.p(MINE_A), cam.p(MINE_B)], (255, 90, 60), 10, a=min(1, glow) * (0.6 + 0.3 * math.sin(t * 6)))
-    mr = max(5, min(12, ppd_out * 0.0018))
+    mr = max(9, min(16, ppd_out * 0.003))
     for i, m in enumerate(MINES):
         a = 1.0 if (t >= 19 or i < n_drop) else 0
         if t < 16.5: a = 0
@@ -116,10 +117,10 @@ def scene(t):
     # müttefik filo
     if 0 <= t <= 5.6:
         for k in range(6):
-            p = cam.p((26.02 + k * 0.03, 39.93 + k * 0.01 + 0.02 * eio(prog(t, 0, 5.6)))); ship(img, p, math.radians(-35), 38, a=fade(t, 0, 5.6, 0.4))
+            p = cam.p((26.0 + k * 0.045, 39.92 + k * 0.014 + 0.02 * eio(prog(t, 0, 5.6)))); ship(img, p, math.radians(-35), 80, a=fade(t, 0, 5.6, 0.4))
     if 26.0 <= t <= 46.0:
         for (nm, k, turn, sink) in ALLIED:
-            p, ang = allied_pos(k, t, turn); q = cam.p(p); L = ppd_out * 0.024; a = fade(t, 26.0, 46.0, 0.4)
+            p, ang = allied_pos(k, t, turn); q = cam.p(p); L = max(110, ppd_out * 0.045); a = fade(t, 26.0, 46.0, 0.4)
             if sink and t > sink:
                 s = prog(t, sink + 0.3, sink + 2.4); a *= 1 - s
                 ship(img, q + (0, s * 10), ang + s * 0.5, L * (1 - 0.3 * s), col=(120, 70, 60), a=a, tilt=s)
@@ -127,8 +128,8 @@ def scene(t):
                     for j in range(5): T.circle(img, q + (math.sin(j * 2 + t * 3) * 20, -j * 12 - (t - sink) * 20), 6 + j * 3, (230, 238, 240), 2, a=(1 - s) * 0.6)
             else:
                 ship(img, q, ang, L, a=a)
-            if sink: boom(img, q, t, sink)
-            if nm == "INFLEXIBLE": boom(img, q, t, 37.4, 70)
+            if sink: boom(img, q, t, sink, 150)
+            if nm == "INFLEXIBLE": boom(img, q, t, 37.4, 120)
     # kıyı topçusu
     BAT = [(26.36, 40.10), (26.40, 40.14), (26.36, 40.165), (26.33, 40.13), (26.22, 40.05)]
     if 39.2 < t < 43.5:
@@ -150,7 +151,7 @@ def scene(t):
     if 8.9 < t < 19.0:
         pos, _ = path_at(NUSRET_PATH, prog(t, 9.0, 18.7)); T.label(im, tuple(cam.p(pos) + (0, -50)), "NUSRET", 32, (255, 230, 120), "sans_b", a=fade(t, 9.0, 19.0, 0.3), halo=(20, 20, 30))
     if 16.9 < t < 19.6 or 46 < t:
-        T.chip(im, (W / 2, 1290), f"{max(1, int(26 * prog(t, 16.9, 18.7))) if t < 20 else 26} MAYIN", a=fade(t, 16.9, 19.6, 0.3) + ease(prog(t, 46.4, 47.0)), size=40)
+        T.chip(im, (W / 2, 1420), f"{max(1, int(26 * prog(t, 16.9, 18.7))) if t < 20 else 26} MAYIN", a=fade(t, 16.9, 19.6, 0.3) + ease(prog(t, 46.4, 47.0)), size=40)
     a_d = fade(t, 19.2, 21.4, 0.3); a_p = fade(t, 20.6, 23.9, 0.3)
     if a_d > 0: T.label(im, tuple(cam.p((26.39, 40.16)) + (0, -60)), "ESKİ HATLAR: DİK", 30, (240, 236, 230), "sans_b", a=a_d, halo=(40, 40, 50))
     if a_p > 0: T.label(im, tuple(cam.p((MINE_A + MINE_B) / 2) + (40, 70)), "YENİ HAT: SAHİLE PARALEL", 32, (255, 120, 90), "sans_b", a=a_p, halo=(30, 30, 40))
@@ -158,7 +159,7 @@ def scene(t):
     for (nm, k, turn, sink) in ALLIED:
         if nm and 32.3 < t < 39.4 and (sink is None or t > sink - 0.2):
             p, _ = allied_pos(k, t, turn)
-            T.label(im, tuple(cam.p(p) + {"BOUVET": (-110, 30), "IRRESISTIBLE": (40, 75), "OCEAN": (110, -20), "INFLEXIBLE": (-60, -60)}[nm]), nm, 28, (255, 255, 255), "sans_b", a=fade(t, (sink or 37.3) - 0.2, 39.4, 0.3), halo=(150, 40, 30) if sink else (60, 60, 70))
+            T.label(im, tuple(cam.p(p) + {"BOUVET": (-150, 40), "IRRESISTIBLE": (60, 110), "OCEAN": (160, -30), "INFLEXIBLE": (-90, -90)}[nm]), nm, 32, (255, 255, 255), "sans_b", a=fade(t, (sink or 37.3) - 0.2, 39.4, 0.3), halo=(150, 40, 30) if sink else (60, 60, 70))
     if 42.9 < t < 46.2: T.chip(im, (W / 2, 1290), "BOĞAZ DENİZDEN GEÇİLEMEDİ", a=fade(t, 42.9, 46.2, 0.3), size=34)
     # yuvarlak vinyet: Bouvet batıyor (yandan)
     a_v = fade(t, 33.3, 35.4, 0.3)
