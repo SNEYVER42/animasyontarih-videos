@@ -25,9 +25,10 @@ class Ep:
     def e(self, i): return self.S[i][1]
     def at(self, frag, after=0.0):
         """frag ile başlayan ilk kelimenin başlangıcı (after'dan sonra)."""
-        f = frag.lower()
+        tl = lambda x: x.replace("İ", "i").replace("I", "ı").lower()
+        f = tl(frag)
         for w in self.words:
-            if w["start"] >= after - 1e-6 and w["text"].lower().strip("\"'“”.,:;!?").startswith(f): return w["start"]
+            if w["start"] >= after - 1e-6 and tl(w["text"]).strip("\"'“”.,:;!?").startswith(f): return w["start"]
         raise KeyError(frag)
 
 def run(ep, cuts, heads, audio_fn, vig=0.4):
