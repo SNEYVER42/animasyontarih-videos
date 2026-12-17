@@ -6,14 +6,14 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 W, H, FPS = 1080, 1920, 30
 HERE = os.path.dirname(os.path.abspath(__file__))
-GF = "/usr/share/fonts/truetype/google-fonts/ofl/"
+GF = os.path.join(HERE, "fonts") + "/"
 FONT = {
-    "serif": GF + "crimsontext/CrimsonText-SemiBold.ttf",
-    "serif_b": GF + "crimsontext/CrimsonText-Bold.ttf",
-    "serif_i": GF + "crimsontext/CrimsonText-Italic.ttf",
-    "sans_b": GF + "firasans/FiraSans-Bold.ttf",
-    "sans": GF + "firasans/FiraSans-Medium.ttf",
-    "num": GF + "crimsontext/CrimsonText-Bold.ttf",
+    "serif": GF + "CrimsonText-SemiBold.ttf",
+    "serif_b": GF + "CrimsonText-Bold.ttf",
+    "serif_i": GF + "CrimsonText-Italic.ttf",
+    "sans_b": GF + "FiraSans-Bold.ttf",
+    "sans": GF + "FiraSans-Medium.ttf",
+    "num": GF + "CrimsonText-Bold.ttf",
 }
 _fc = {}
 def font(k, s):

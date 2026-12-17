@@ -1,0 +1,43 @@
+name: render
+# render/<ad>.json push edilince videoyu GitHub'da çizer, seslendirmeyi ekler, final/ altına koyar.
+# "sheet" alanı varsa yalnız previews/<ad>_sheet.jpg kontak sayfası üretir.
+on:
+  push:
+    paths: ['render/*.json', 'engine/**']
+  workflow_dispatch:
+    inputs:
+      job: {description: 'render/<ad>.json yolu', required: true}
+permissions: {contents: write, actions: write}
+concurrency: {group: render, cancel-in-progress: false}
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          sparse-checkout: |
+            engine
+            render
+          sparse-checkout-cone-mode: false
+      - name: Kurulum
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          pip install -q opencv-python-headless pillow numpy
+      - name: Render
+        run: |
+          if [ -n "${{ github.event.inputs.job }}" ]; then JOBS="${{ github.event.inputs.job }}";
+          else JOBS=$(git diff --name-only ${{ github.event.before }} ${{ github.sha }} -- 'render/*.json' || true); fi
+          echo "isler: $JOBS"
+          for j in $JOBS; do [ -f "$j" ] && python3 engine/run_job.py "$j"; done
+      - name: Commit
+        run: |
+          git config user.name "animasyontarih-bot"; git config user.email "bot@users.noreply.github.com"
+          git add --sparse final narr_s previews 2>/dev/null || true
+          git diff --cached --quiet && exit 0
+          git commit -qm "render: $(ls render | tr '\n' ' ' | cut -c1-80)"
+          git pull --rebase -q && git push
+          gh workflow run previews.yml || true
+        env: {GH_TOKEN: '${{ github.token }}'}

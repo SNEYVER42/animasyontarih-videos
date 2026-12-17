@@ -1,0 +1,24 @@
+"""GitHub Actions'ta bir render işini çalıştırır.
+render/<ad>.json: {"name": "s43_nusret", "script": "ep_nusret.py", "audio_url": "...", "words": [...], "sheet": [1, 5.5, ...] (opsiyonel)}
+sheet varsa: yalnız previews/<ad>_sheet.jpg (kontak sayfası) üretir.
+yoksa: sessiz+fon sesli video -> narr_s/<ad>.mp4, seslendirme indirilir ve karıştırılır -> final/<ad>.mp4."""
+import json, os, subprocess, sys
+job_path = sys.argv[1]; job = json.load(open(job_path))
+name, script = job["name"], job["script"]
+here = os.path.dirname(os.path.abspath(__file__)); root = os.path.dirname(here)
+wj = f"/tmp/{name}_words.json"; json.dump(job["words"], open(wj, "w"), ensure_ascii=False)
+def run(*a): print("+", " ".join(a), flush=True); subprocess.run(a, check=True)
+if job.get("sheet"):
+    out = os.path.join(root, "previews", f"{name}_sheet.jpg")
+    run("python3", os.path.join(here, script), wj, out, "--still", ",".join(str(x) for x in job["sheet"]))
+    sys.exit()
+silent = f"/tmp/{name}.mp4"
+run("python3", os.path.join(here, script), wj, silent)
+os.makedirs(os.path.join(root, "narr_s"), exist_ok=True); os.makedirs(os.path.join(root, "final"), exist_ok=True)
+run("cp", silent, os.path.join(root, "narr_s", f"{name}.mp4"))
+run("curl", "-sfL", "-o", "/tmp/a.mp3", job["audio_url"])
+# mux.yml ile aynı karışım: anlatım x1,6, fon x0,35
+run("ffmpeg", "-y", "-v", "error", "-i", silent, "-i", "/tmp/a.mp3", "-filter_complex",
+    "[1:a]adelay=150:all=1,volume=1.6[v];[0:a]volume=0.35[b];[v][b]amix=inputs=2:duration=longest:normalize=0,alimiter=limit=0.95[a]",
+    "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-ac", "2", "-shortest", "-movflags", "+faststart",
+    os.path.join(root, "final", f"{name}.mp4"))
