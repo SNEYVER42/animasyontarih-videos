@@ -17,6 +17,13 @@ EUROPE = [(26.17, 40.04), (26.21, 40.055), (26.27, 40.08), (26.33, 40.12), (26.3
 ASIA = [(26.15, 39.99), (26.21, 40.005), (26.26, 40.012), (26.30, 40.02), (26.335, 40.045), (26.355, 40.075), (26.37, 40.105), (26.40, 40.14),
         (26.415, 40.16), (26.42, 40.19), (26.45, 40.22), (26.55, 40.28), (26.68, 40.36), (26.85, 40.45), (27.0, 40.42), (27.0, 39.75),
         (26.0, 39.75), (26.08, 39.90), (26.12, 39.97)]
+def chaikin(p, k=3):
+    for _ in range(k):
+        q = []
+        for a, b in zip(p, p[1:] + p[:1]): q += [(0.75 * a[0] + 0.25 * b[0], 0.75 * a[1] + 0.25 * b[1]), (0.25 * a[0] + 0.75 * b[0], 0.25 * a[1] + 0.75 * b[1])]
+        p = q
+    return p
+EUROPE, ASIA = chaikin(EUROPE), chaikin(ASIA)
 KX = math.cos(math.radians(40.15))
 MAP = T.Map(25.9, 26.95, 39.8, 40.62, 3400, extra=[EUROPE, ASIA], seed=31, grid=0, world=False, kx=KX, relief=True,
             land=(196, 112, 88), sea=(118, 168, 178))
@@ -35,21 +42,21 @@ def path_at(path, u):
         d -= l
     return pts[-1], (pts[-1] - pts[-2]) / L[-1]
 
-CAMK = [(0.0, 26.30, 40.12, 0.62), (5.6, 26.30, 40.12, 0.55), (8.9, 26.36, 40.12, 0.30), (12.8, 26.33, 40.08, 0.20),
-        (18.8, 26.32, 40.09, 0.24), (23.9, 26.31, 40.09, 0.30), (26.2, 26.26, 40.06, 0.42), (32.0, 26.29, 40.07, 0.28),
-        (39.3, 26.29, 40.07, 0.30), (43.0, 26.26, 40.10, 0.50), (52.6, 26.30, 40.08, 0.36)]
+CAMK = [(0.0, 26.32, 40.18, 0.80), (5.6, 26.32, 40.16, 0.72), (8.9, 26.36, 40.13, 0.42), (12.8, 26.33, 40.08, 0.30),
+        (18.8, 26.32, 40.08, 0.32), (23.9, 26.31, 40.09, 0.40), (26.2, 26.27, 40.07, 0.55), (32.0, 26.29, 40.07, 0.40),
+        (39.3, 26.29, 40.08, 0.42), (43.0, 26.30, 40.13, 0.70), (52.6, 26.31, 40.10, 0.50)]
 
 def ship(img, c, ang, L, col=(96, 100, 108), a=1.0, tilt=0.0):
     """Üstten görünüş zırhlı: sivri gövde + taretler."""
     if a <= 0: return
     ca, sa = math.cos(ang), math.sin(ang); f = np.array((ca, sa)); n = np.array((-sa, ca)); c = np.array(c, float)
     hull = [c + f * L * 0.5, c + f * L * 0.25 + n * L * 0.13, c - f * L * 0.45 + n * L * 0.11, c - f * L * 0.5, c - f * L * 0.45 - n * L * 0.11, c + f * L * 0.25 - n * L * 0.13]
-    o = img.copy()
+    o = img.copy() if a < 1 else img
     cv2.fillPoly(o, [np.array([T.P(p) for p in hull], np.int32)], tuple(int(v * (1 - tilt * 0.4)) for v in col), cv2.LINE_AA, 4)
     cv2.polylines(o, [np.array([T.P(p) for p in hull], np.int32)], True, (40, 40, 44), 2 * T.S // 8 or 1, cv2.LINE_AA, 4)
     for k in (0.28, -0.3): T.circle(o, c + f * L * k, L * 0.06, (60, 62, 68), -1)
     T.line(o, [c + f * L * 0.05, c - f * L * 0.1], (50, 50, 54), max(2, L * 0.05))
-    cv2.addWeighted(o, a, img, 1 - a, 0, img)
+    if a < 1: cv2.addWeighted(o, a, img, 1 - a, 0, img)
 
 def boom(img, c, t, t0, R=90):
     u = (t - t0) / 1.2
@@ -62,9 +69,9 @@ def boom(img, c, t, t0, R=90):
 
 def mine_icon(img, c, a, r=9):
     if a <= 0: return
-    T.circle(img, c, r + 3, (240, 230, 210), -1, a=a); T.circle(img, c, r, (30, 28, 26), -1, a=a)
+    T.circle(img, c, r + 3, (240, 230, 210), -1); T.circle(img, c, r, (30, 28, 26), -1)
     for k in range(6):
-        ang = k * math.pi / 3; T.line(img, [c + np.array((math.cos(ang), math.sin(ang))) * r, c + np.array((math.cos(ang), math.sin(ang))) * (r + 6)], (30, 28, 26), 3, a=a)
+        ang = k * math.pi / 3; T.line(img, [c + np.array((math.cos(ang), math.sin(ang))) * r, c + np.array((math.cos(ang), math.sin(ang))) * (r + 5)], (30, 28, 26), 3)
 
 ALLIED = [  # (ad, sıra, dönüş noktası, batış zamanı)
     ("BOUVET", 0, (26.300, 40.045), 33.5), ("IRRESISTIBLE", 1, (26.318, 40.060), 35.5), ("OCEAN", 2, (26.333, 40.072), 36.6),
@@ -95,7 +102,7 @@ def scene(t):
         q = cam.p(pos); ang = math.atan2(-d[1], d[0] * KX)
         for j in range(1, 12):
             pp, _ = path_at(NUSRET_PATH, max(0, u - j * 0.01)); T.circle(img, cam.p(pp), 4 + j * 0.6, (220, 230, 232), -1, a=0.35 - j * 0.028)
-        ship(img, q, ang, ppd_out * 0.012, col=(40, 44, 50), a=fade(t, 8.9, 19.0, 0.3))
+        ship(img, q, ang, ppd_out * 0.018, col=(40, 44, 50), a=fade(t, 8.9, 19.0, 0.3))
     # mayınlar
     n_drop = int(26 * prog(t, 16.9, 18.7)) if t < 19 else 26
     glow = fade(t, 3.9, 5.7, 0.3) + ease(prog(t, 20.5, 21.3)) * (1 - ease(prog(t, 23.5, 24.5))) + ease(prog(t, 46.2, 47.0))
@@ -105,14 +112,14 @@ def scene(t):
     for i, m in enumerate(MINES):
         a = 1.0 if (t >= 19 or i < n_drop) else 0
         if t < 16.5: a = 0
-        mine_icon(img, cam.p(m), a * (0.6 if 26 < t < 46 else 1), r=mr)
+        mine_icon(img, cam.p(m), a, r=mr)
     # müttefik filo
     if 0 <= t <= 5.6:
         for k in range(6):
             p = cam.p((26.02 + k * 0.03, 39.93 + k * 0.01 + 0.02 * eio(prog(t, 0, 5.6)))); ship(img, p, math.radians(-35), 38, a=fade(t, 0, 5.6, 0.4))
     if 26.0 <= t <= 46.0:
         for (nm, k, turn, sink) in ALLIED:
-            p, ang = allied_pos(k, t, turn); q = cam.p(p); L = ppd_out * 0.016; a = fade(t, 26.0, 46.0, 0.4)
+            p, ang = allied_pos(k, t, turn); q = cam.p(p); L = ppd_out * 0.024; a = fade(t, 26.0, 46.0, 0.4)
             if sink and t > sink:
                 s = prog(t, sink + 0.3, sink + 2.4); a *= 1 - s
                 ship(img, q + (0, s * 10), ang + s * 0.5, L * (1 - 0.3 * s), col=(120, 70, 60), a=a, tilt=s)
@@ -151,7 +158,7 @@ def scene(t):
     for (nm, k, turn, sink) in ALLIED:
         if nm and 32.3 < t < 39.4 and (sink is None or t > sink - 0.2):
             p, _ = allied_pos(k, t, turn)
-            T.label(im, tuple(cam.p(p) + (0, 55)), nm, 26, (255, 255, 255), "sans_b", a=fade(t, (sink or 37.3) - 0.2, 39.4, 0.3), halo=(150, 40, 30) if sink else (60, 60, 70))
+            T.label(im, tuple(cam.p(p) + {"BOUVET": (-110, 30), "IRRESISTIBLE": (40, 75), "OCEAN": (110, -20), "INFLEXIBLE": (-60, -60)}[nm]), nm, 28, (255, 255, 255), "sans_b", a=fade(t, (sink or 37.3) - 0.2, 39.4, 0.3), halo=(150, 40, 30) if sink else (60, 60, 70))
     if 42.9 < t < 46.2: T.chip(im, (W / 2, 1290), "BOĞAZ DENİZDEN GEÇİLEMEDİ", a=fade(t, 42.9, 46.2, 0.3), size=34)
     # yuvarlak vinyet: Bouvet batıyor (yandan)
     a_v = fade(t, 33.3, 35.4, 0.3)

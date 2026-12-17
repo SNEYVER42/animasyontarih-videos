@@ -72,17 +72,21 @@ class Map:
         ln = noise(h, w, 25, seed + 1)[..., None]; ln2 = noise(h, w, 140, seed + 2)[..., None]
         land = land * (0.9 + 0.1 * ln) - np.array(LAND) * 0.06 * ln2 + np.array(LAND2) * 0.0
         # kıyı içi koyu şerit (kâğıt harita hissi)
-        inner = cv2.GaussianBlur(mask, (0, 0), ppd * 0.25 + 2).astype(np.float32)[..., None] / 255
+        def sblur(a, sig):  # geniş bulanıklık küçük ölçekte
+            k = max(1, int(sig / 8)); sm = cv2.resize(a, (max(2, w // k), max(2, h // k)), interpolation=cv2.INTER_AREA)
+            return cv2.resize(cv2.GaussianBlur(sm, (0, 0), max(0.5, sig / k)), (w, h), interpolation=cv2.INTER_LINEAR)
+        rad = min(ppd, 120)
+        inner = sblur(mask, rad * 0.25 + 2).astype(np.float32)[..., None] / 255
         land = land * (0.9 + 0.1 * inner)
         # sığ su açık halka
-        halo = cv2.GaussianBlur(mask, (0, 0), ppd * 0.5 + 3).astype(np.float32)[..., None] / 255
+        halo = sblur(mask, rad * 0.5 + 3).astype(np.float32)[..., None] / 255
         sea = sea + (np.array((215, 226, 224)) - sea) * np.clip(halo * 1.4, 0, 0.55)
         if relief:
             dist = cv2.distanceTransform((mask > 127).astype(np.uint8), cv2.DIST_L2, 5)
-            hgt = np.sqrt(np.clip(dist / (ppd * 0.08 + 1), 0, 1)) + 0.55 * noise(h, w, 18, seed + 7) + 0.3 * noise(h, w, 60, seed + 8)
-            hgt = cv2.GaussianBlur(hgt.astype(np.float32), (0, 0), 2.0)
+            hgt = np.sqrt(np.clip(dist / (rad * 0.8 + 1), 0, 1)) + 0.18 * noise(h, w, max(40, int(ppd * 0.02)), seed + 7) + 0.25 * noise(h, w, max(80, int(ppd * 0.07)), seed + 8)
+            hgt = cv2.GaussianBlur(hgt.astype(np.float32), (0, 0), 3.0)
             gy, gx = np.gradient(hgt * 40)
-            shade = np.clip(1 + (-gx * 0.7 - gy * 0.7) * 0.9, 0.55, 1.35)[..., None]
+            shade = np.clip(1 + (-gx * 0.7 - gy * 0.7) * 0.6, 0.7, 1.25)[..., None]
             land = land * shade
         img = sea * (1 - m) + land * m
         edge = cv2.morphologyEx(mask, cv2.MORPH_GRADIENT, np.ones((3, 3), np.uint8)).astype(np.float32)[..., None] / 255
