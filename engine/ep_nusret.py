@@ -89,15 +89,42 @@ def mine_icon(img, c, a, r=9):
 
 ALLIED = [  # (ad, sıra, dönüş noktası, batış zamanı)
     ("BOUVET", 0, (26.284, 40.044), 33.5), ("IRRESISTIBLE", 1, (26.312, 40.066), 35.5), ("OCEAN", 2, (26.336, 40.084), 36.6),
-    ("INFLEXIBLE", 3, (26.258, 40.070), None), (None, 4, (26.232, 40.092), None), (None, 5, (26.215, 40.058), None)]
-def allied_pos(k, t, turn):
-    start = np.array((26.13 - k * 0.03, 39.985 - k * 0.012)); mid = np.array((26.20 + 0.018 * (k % 3), 40.025 + 0.016 * k))
+    ("INFLEXIBLE", 3, (26.258, 40.070), None), (None, 4, (26.236, 40.046), None), (None, 5, (26.215, 40.036), None)]
+MIDS = [np.array(snap(m, margin=0.022)) for m in [(26.20, 40.025), (26.218, 40.041), (26.236, 40.057), (26.20, 40.06), (26.19, 40.035), (26.175, 40.025)]]
+def allied_raw(k, t, turn):
+    start = np.array((26.13 - k * 0.03, 39.985 - k * 0.012)); mid = MIDS[k]
     u1 = eio(prog(t, 26.2, 29.5)); u2 = eio(prog(t, 29.3, 32.3))
     if t < 29.3: p = start + (mid - start) * u1; d = mid - start
     else: p = mid + (np.array(turn) - mid) * u2; d = np.array(turn) - mid
     ur = eio(prog(t, 41.0, 45.5))
     if ur > 0: back = np.array((26.10, 39.98)); d = back - p; p = p + (back - p) * ur
-    return snap(p), math.atan2(-(d[1]), d[0] * KX)
+    return snap(p, margin=0.022)
+
+def smooth_track(fn, t0, t1, sig=8):
+    # konumları önceden hesapla, zamanda yumuşat: titreme/zıplama olmasın
+    ts = np.arange(t0, t1 + 1e-6, 1 / FPS); P = np.array([fn(t) for t in ts], float)
+    k = np.exp(-0.5 * (np.arange(-3 * sig, 3 * sig + 1) / sig) ** 2); k /= k.sum()
+    pad = np.pad(P, ((3 * sig, 3 * sig), (0, 0)), mode="edge")
+    S = np.stack([np.convolve(pad[:, i], k, "valid") for i in range(2)], 1)
+    V = np.gradient(S, axis=0); A = np.zeros(len(S)); last = None
+    for i, v in enumerate(V):
+        if np.hypot(v[0] * KX, v[1]) > 1e-6: last = math.atan2(-v[1], v[0] * KX)
+        A[i] = last if last is not None else 0.0
+    if A[0] == 0.0 and last is not None:
+        first = next(a for a in A if a != 0.0); A[:np.argmax(A != 0.0)] = first
+    A = np.unwrap(A); pa = np.pad(A, (3 * sig, 3 * sig), mode="edge"); A = np.convolve(pa, k, "valid")
+    return ts, S, A
+
+TRACKS = {}
+OPEN0 = [snap((25.97 + k * 0.03, 39.95 + k * 0.006)) for k in range(6)]  # bir kez
+def allied_pos(k, t, turn):
+    if k not in TRACKS: TRACKS[k] = smooth_track(lambda tt: allied_raw(k, tt, turn), 25.5, 46.5)
+    ts, S, A = TRACKS[k]; i = int(np.clip(round((t - ts[0]) * FPS), 0, len(ts) - 1)); return S[i], A[i]
+NUS = None
+def nusret_pos(t):
+    global NUS
+    if NUS is None: NUS = smooth_track(lambda tt: snap(path_at(NUSRET_PATH, prog(tt, 9.0, 18.7))[0]), 8.5, 19.5, sig=6)
+    ts, S, A = NUS; i = int(np.clip(round((t - ts[0]) * FPS), 0, len(ts) - 1)); return S[i], A[i], i
 
 def scene(t):
     cam = T.lerp_cam(MAP, CAMK, t); img = cam.render(); px = W / cam.m.ppd / 1  # noqa
@@ -112,10 +139,9 @@ def scene(t):
             T.dashed(img, cam.p(p), cam.p(q), 1, (60, 60, 64), th=4, dash=14, gap=8)
     # Nusret
     if 8.9 <= t <= 19.0:
-        u = prog(t, 9.0, 18.7); pos, d = path_at(NUSRET_PATH, u); pos = snap(pos)
-        q = cam.p(pos); ang = math.atan2(-d[1], d[0] * KX)
+        pos, ang, i0 = nusret_pos(t); q = cam.p(pos)
         for j in range(1, 12):
-            pp, _ = path_at(NUSRET_PATH, max(0, u - j * 0.01)); T.circle(img, cam.p(pp), 4 + j * 0.6, (220, 230, 232), -1, a=0.35 - j * 0.028)
+            pp = NUS[1][max(0, i0 - j * 3)]; T.circle(img, cam.p(pp), 4 + j * 0.6, (220, 230, 232), -1, a=0.35 - j * 0.028)
         ship(img, q, ang, max(90, ppd_out * 0.035), col=(40, 44, 50), a=fade(t, 8.9, 19.0, 0.3))
     # mayınlar
     n_drop = int(26 * prog(t, 16.9, 18.7)) if t < 19 else 26
@@ -130,7 +156,7 @@ def scene(t):
     # müttefik filo
     if 0 <= t <= 5.6:
         for k in range(6):
-            p = cam.p(snap((25.97 + k * 0.03, 39.95 + k * 0.006 + 0.02 * eio(prog(t, 0, 5.6))))); ship(img, p, math.radians(-35), 80, a=fade(t, 0, 5.6, 0.4))
+            p = cam.p(OPEN0[k] + (0, 0.02 * eio(prog(t, 0, 5.6)))); ship(img, p, math.radians(-35), 80, a=fade(t, 0, 5.6, 0.4))
     if 26.0 <= t <= 46.0:
         for (nm, k, turn, sink) in ALLIED:
             p, ang = allied_pos(k, t, turn); q = cam.p(p); L = max(110, ppd_out * 0.045); a = fade(t, 26.0, 46.0, 0.4)
@@ -162,7 +188,7 @@ def scene(t):
     if 12.8 < t < 26:
         T.label(im, tuple(cam.p((26.285, 40.005))), "ERENKÖY KOYU", 34, (255, 244, 220), "sans_b", a=ease(prog(t, 13.4, 14.2)), halo=(60, 70, 90))
     if 8.9 < t < 19.0:
-        pos, _ = path_at(NUSRET_PATH, prog(t, 9.0, 18.7)); pos = snap(pos); T.label(im, tuple(cam.p(pos) + (0, -50)), "NUSRET", 32, (255, 230, 120), "sans_b", a=fade(t, 9.0, 19.0, 0.3), halo=(20, 20, 30))
+        pos = nusret_pos(t)[0]; T.label(im, tuple(cam.p(pos) + (0, -50)), "NUSRET", 32, (255, 230, 120), "sans_b", a=fade(t, 9.0, 19.0, 0.3), halo=(20, 20, 30))
     if 16.9 < t < 19.6 or 46 < t:
         T.chip(im, (W / 2, 1420), f"{max(1, int(26 * prog(t, 16.9, 18.7))) if t < 20 else 26} MAYIN", a=fade(t, 16.9, 19.6, 0.3) + ease(prog(t, 46.4, 47.0)), size=40)
     a_d = fade(t, 19.2, 21.4, 0.3); a_p = fade(t, 20.6, 23.9, 0.3)
