@@ -16,7 +16,9 @@ silent = f"/tmp/{name}.mp4"
 run("python3", os.path.join(here, script), wj, silent)
 os.makedirs(os.path.join(root, "narr_s"), exist_ok=True); os.makedirs(os.path.join(root, "final"), exist_ok=True)
 run("cp", silent, os.path.join(root, "narr_s", f"{name}.mp4"))
-run("curl", "-sfL", "-o", "/tmp/a.mp3", job["audio_url"])
+loc = os.path.join(root, "aud", f"{name}.mp3")
+if os.path.exists(loc): run("cp", loc, "/tmp/a.mp3")
+else: run("curl", "-sfL", "-o", "/tmp/a.mp3", job["audio_url"])
 # mux.yml ile aynı karışım: anlatım x1,6, fon x0,35
 run("ffmpeg", "-y", "-v", "error", "-i", silent, "-i", "/tmp/a.mp3", "-filter_complex",
     "[1:a]adelay=150:all=1,volume=1.6[v];[0:a]volume=0.35[b];[v][b]amix=inputs=2:duration=longest:normalize=0,alimiter=limit=0.95[a]",

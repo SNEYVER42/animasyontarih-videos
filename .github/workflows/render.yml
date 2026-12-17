@@ -8,7 +8,6 @@ on:
     inputs:
       job: {description: 'render/<ad>.json yolu', required: true}
 permissions: {contents: write, actions: write}
-concurrency: {group: render, cancel-in-progress: false}
 jobs:
   render:
     runs-on: ubuntu-latest
@@ -21,6 +20,7 @@ jobs:
           sparse-checkout: |
             engine
             render
+            aud
           sparse-checkout-cone-mode: false
       - name: Kurulum
         run: |
@@ -38,6 +38,6 @@ jobs:
           for d in final narr_s previews; do [ -e "$d" ] && git add --sparse "$d"; done
           git diff --cached --quiet && exit 0
           git commit -qm "render: $(git diff --cached --name-only | grep final/ | tr '\n' ' ')"
-          git pull --rebase -q && git push
+          for i in 1 2 3 4 5; do git pull --rebase -q && git push && break; sleep 7; done
           gh workflow run previews.yml || true
         env: {GH_TOKEN: '${{ github.token }}'}
