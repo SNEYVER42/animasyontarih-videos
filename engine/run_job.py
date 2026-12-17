@@ -19,8 +19,8 @@ run("cp", silent, os.path.join(root, "narr_s", f"{name}.mp4"))
 loc = os.path.join(root, "aud", f"{name}.mp3")
 if os.path.exists(loc): run("cp", loc, "/tmp/a.mp3")
 else: run("curl", "-sfL", "-o", "/tmp/a.mp3", job["audio_url"])
-# mux.yml ile aynı karışım: anlatım x1,6, fon x0,35
+# fon x0,10 + anlatım konuşurken fon kısılır (sidechain), sonra loudnorm
 run("ffmpeg", "-y", "-v", "error", "-i", silent, "-i", "/tmp/a.mp3", "-filter_complex",
-    "[1:a]adelay=150:all=1,volume=1.6[v];[0:a]volume=0.35[b];[v][b]amix=inputs=2:duration=longest:normalize=0,alimiter=limit=0.95[a]",
+    "[1:a]adelay=150:all=1,asplit=2[v][sc];[0:a]volume=0.10[b0];[b0][sc]sidechaincompress=threshold=0.02:ratio=10:attack=15:release=350[b];[v][b]amix=inputs=2:duration=longest:normalize=0,loudnorm=I=-15:TP=-1.5:LRA=11[a]",
     "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-ac", "2", "-shortest", "-movflags", "+faststart",
     os.path.join(root, "final", f"{name}.mp4"))
