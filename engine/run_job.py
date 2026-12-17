@@ -6,7 +6,7 @@ import json, os, subprocess, sys
 job_path = sys.argv[1]; job = json.load(open(job_path))
 name, script = job["name"], job["script"]
 here = os.path.dirname(os.path.abspath(__file__)); root = os.path.dirname(here)
-wj = f"/tmp/{name}_words.json"; json.dump(job["words"], open(wj, "w"), ensure_ascii=False)
+wj = f"/tmp/{name}_words.json"; json.dump(job.get("words", []), open(wj, "w"), ensure_ascii=False)
 def run(*a): print("+", " ".join(a), flush=True); subprocess.run(a, check=True)
 if job.get("sheet"):
     out = os.path.join(root, "previews", f"{name}_sheet.jpg")

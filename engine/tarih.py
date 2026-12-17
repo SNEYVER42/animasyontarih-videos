@@ -365,7 +365,7 @@ def arrow(im, pts, u, col=(200, 40, 40), w=26, a=1.0):
         d.polygon([tuple(tip + v * w * 1.6), tuple(tip + n * w * 1.3), tuple(tip - n * w * 1.3)], fill=col + (A,))
     im.alpha_composite(lay)
 
-def galleon(im, x, y, L, hull=(130, 80, 44), sail=(236, 222, 186), cross=(200, 40, 40), flag=None, a=1.0, t=0.0, oars=False, tilt=0.0):
+def galleon(im, x, y, L, hull=(130, 80, 44), sail=(236, 222, 186), cross=(200, 40, 40), flag=None, a=1.0, t=0.0, oars=False, tilt=0.0, slack=0.0):
     """Yandan renkli yelkenli (kalyon / kadırga). L = gövde boyu px."""
     lay = Image.new("RGBA", (W, H)); d = ImageDraw.Draw(lay); A = int(255 * a); s = L / 600.0
     bob = math.sin(t * 2.2 + x * 0.01) * 6 * s
@@ -389,8 +389,8 @@ def galleon(im, x, y, L, hull=(130, 80, 44), sail=(236, 222, 186), cross=(200, 4
         for mx, h, w in ((-180, 330, 110), (0, 420, 140), (170, 340, 110)):
             d.line([P(mx, -40), P(mx, -h)], fill=(80, 56, 36, A), width=max(3, int(8 * s)))
             for j, (top, bot) in enumerate(((-h + 20, -h * 0.62), (-h * 0.58, -h * 0.2))):
-                bw = w * (0.85 if j == 0 else 1.0)
-                d.polygon([P(mx - bw / 2, top), P(mx + bw / 2, top), P(mx + bw / 2 + 8, bot), P(mx - bw / 2 - 8, bot)], fill=sail + (A,), outline=(150, 130, 100, A))
+                bw = w * (0.85 if j == 0 else 1.0); bot = bot - (bot - top) * 0.35 * slack; bb = bw * (1 - 0.45 * slack)
+                d.polygon([P(mx - bw / 2, top), P(mx + bw / 2, top), P(mx + bb / 2 + 8, bot), P(mx - bb / 2 - 8, bot)], fill=sail + (A,), outline=(150, 130, 100, A))
                 if cross:
                     cx, cy = mx, (top + bot) / 2; e = (bot - top) * 0.32
                     d.line([P(cx - e, cy - e), P(cx + e, cy + e)], fill=cross + (A,), width=max(3, int(9 * s))); d.line([P(cx + e, cy - e), P(cx - e, cy + e)], fill=cross + (A,), width=max(3, int(9 * s)))
