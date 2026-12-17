@@ -281,3 +281,131 @@ def write_audio(path, sig):
 def encoder(path):
     return subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
                              "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p", path], stdin=subprocess.PIPE)
+
+# ================= RENKLİ KİT (referans: renkli harita + yakın gemiler) =================
+C_SEA = (38, 118, 140); C_LAND = (178, 172, 104)
+def color_map(lon0, lon1, lat0, lat1, ppd, extra=(), seed=3, world=True, kx=1.0):
+    """Renkli kabartmalı harita: turkuaz deniz, yeşil-hardal kara, dağ gölgeleri."""
+    m = Map(lon0, lon1, lat0, lat1, ppd, extra=extra, seed=seed, grid=0, world=world, kx=kx, relief=True, land=C_LAND, sea=C_SEA)
+    h, w = m.h, m.w; img = m.img.astype(np.float32); msk = (m.mask.astype(np.float32) / 255)[..., None]
+    veg = noise(h, w, max(60, int(ppd * 1.2)), seed + 20)[..., None]
+    green = np.array((96, 140, 72), np.float32); ochre = np.array((196, 170, 96), np.float32)
+    tint = green * veg + ochre * (1 - veg)
+    img = img * (1 - msk * 0.45) + (img / np.array(C_LAND) * tint) * msk * 0.45
+    m.img = np.clip(img, 0, 255).astype(np.uint8); return m
+
+def header(im, left, title, right, a=1.0):
+    """Üst başlık: sol tarih, orta başlık, sağ yer (referans düzeni)."""
+    if a <= 0: return
+    lay = Image.new("RGBA", im.size); d = ImageDraw.Draw(lay); A = int(255 * a)
+    top = Image.new("RGBA", im.size); ImageDraw.Draw(top).rectangle((0, 0, W, 260), fill=(10, 20, 30, int(110 * a))); im.alpha_composite(top.filter(ImageFilter.GaussianBlur(40)))
+    d.text((40, 150), left, font=font("sans_b", 30), fill=(236, 200, 120, A), anchor="lm", stroke_width=3, stroke_fill=(0, 0, 0, int(160 * a)))
+    d.text((W - 40, 150), right, font=font("sans_b", 30), fill=(236, 200, 120, A), anchor="rm", stroke_width=3, stroke_fill=(0, 0, 0, int(160 * a)))
+    if title:
+        d.text((W / 2, 230), title, font=font("serif_b", 52), fill=(255, 250, 238, A), anchor="mm", stroke_width=4, stroke_fill=(10, 14, 20, int(200 * a)))
+        d.line([(W / 2 - 60, 272), (W / 2 + 60, 272)], fill=(236, 200, 120, A), width=3); d.regular_polygon((W / 2, 272, 7), 4, fill=(236, 200, 120, A))
+    im.alpha_composite(lay)
+
+def caption_w(im, word, a=1.0, y=1600):
+    """Referans altyazı: beyaz kalın, gölgeli, kutusuz, küçük."""
+    if not word or a <= 0: return
+    lay = Image.new("RGBA", im.size); d = ImageDraw.Draw(lay)
+    d.text((W / 2 + 3, y + 4), word, font=font("sans_b", 60), fill=(0, 0, 0, int(140 * a)), anchor="mm")
+    d.text((W / 2, y), word, font=font("sans_b", 60), fill=(255, 255, 255, int(255 * a)), anchor="mm", stroke_width=4, stroke_fill=(16, 20, 26, int(220 * a)))
+    im.alpha_composite(lay)
+
+def tag(im, xy, s, bg=(150, 30, 30), fg=(255, 255, 255), size=30, a=1.0):
+    """Haritada renkli etiket kutusu (Preveze/İspanya etiketleri gibi)."""
+    if a <= 0: return
+    lay = Image.new("RGBA", im.size); d = ImageDraw.Draw(lay); f = font("sans_b", size); w, h, _ = text_size(f, s)
+    x, y = xy; d.rounded_rectangle((x - w / 2 - 14, y - h / 2 - 10, x + w / 2 + 14, y + h / 2 + 12), 6, fill=bg + (int(240 * a),), outline=(255, 255, 255, int(200 * a)), width=2)
+    d.text((x, y), s, font=f, fill=fg + (int(255 * a),), anchor="mm"); im.alpha_composite(lay)
+
+def soldier(d, x, y, s, coat, hat="shako", a=255, pose=0.0):
+    """Küçük renkli asker figürü (ordu bloklarında)."""
+    d.rectangle((x - 4 * s, y - 10 * s, x + 4 * s, y + 2 * s), fill=coat + (a,))
+    d.line([(x - 2 * s, y + 2 * s), (x - 3 * s + pose * s, y + 12 * s)], fill=(40, 34, 30, a), width=max(1, int(2 * s)))
+    d.line([(x + 2 * s, y + 2 * s), (x + 3 * s - pose * s, y + 12 * s)], fill=(40, 34, 30, a), width=max(1, int(2 * s)))
+    d.ellipse((x - 3 * s, y - 16 * s, x + 3 * s, y - 10 * s), fill=(236, 200, 168, a))
+    if hat == "shako": d.rectangle((x - 3 * s, y - 21 * s, x + 3 * s, y - 15 * s), fill=(30, 30, 34, a))
+    elif hat == "turban": d.ellipse((x - 4 * s, y - 21 * s, x + 4 * s, y - 14 * s), fill=(246, 244, 236, a))
+    elif hat == "fur": d.ellipse((x - 4 * s, y - 22 * s, x + 4 * s, y - 14 * s), fill=(70, 50, 36, a))
+    d.line([(x + 5 * s, y - 18 * s), (x + 5 * s, y + 4 * s)], fill=(70, 60, 50, a), width=max(1, int(s)))
+
+def army(im, c, coat, flag, n=(4, 3), s=2.2, hat="shako", label=None, a=1.0, t=0.0, march=False):
+    """Bayraklı renkli ordu bloğu."""
+    if a <= 0: return
+    lay = Image.new("RGBA", im.size); d = ImageDraw.Draw(lay); A = int(255 * a); x0, y0 = c
+    cols, rows = n; dx, dy = 14 * s, 13 * s
+    d.ellipse((x0 - cols * dx * 0.62, y0 + rows * dy * 0.35, x0 + cols * dx * 0.62, y0 + rows * dy * 0.75), fill=(0, 0, 0, int(60 * a)))
+    for r in range(rows):
+        for k in range(cols):
+            x = x0 + (k - (cols - 1) / 2) * dx + (r % 2) * dx * 0.3; y = y0 + (r - (rows - 1) / 2) * dy
+            soldier(d, x, y, s * 0.9, coat, hat, A, pose=(math.sin(t * 8 + k + r) * 1.5 if march else 0))
+    fx, fy = x0 - cols * dx * 0.5, y0 - rows * dy * 0.5 - 30 * s
+    d.line([(fx, fy), (fx, fy + 34 * s)], fill=(60, 50, 40, A), width=max(2, int(1.5 * s)))
+    d.polygon([(fx, fy), (fx + 20 * s, fy + 3 * s + math.sin(t * 5) * s), (fx, fy + 11 * s)], fill=flag + (A,))
+    im.alpha_composite(lay)
+    if label: tag(im, (x0, y0 + rows * dy * 0.5 + 34 * s), label, bg=coat, size=26, a=a)
+
+def arrow(im, pts, u, col=(200, 40, 40), w=26, a=1.0):
+    """Çizilerek ilerleyen kalın ok (Bezier/çoklu nokta)."""
+    if u <= 0 or a <= 0: return
+    P = np.array(pts, float); seg = np.linalg.norm(np.diff(P, axis=0), axis=1); L = seg.sum() * clamp(u)
+    out = [P[0]]; acc = 0
+    for p, q, l in zip(P, P[1:], seg):
+        if acc + l >= L: out.append(p + (q - p) * ((L - acc) / l)); break
+        out.append(q); acc += l
+    out = np.array(out)
+    lay = Image.new("RGBA", im.size); d = ImageDraw.Draw(lay); A = int(240 * a)
+    d.line([tuple(p) for p in out], fill=(20, 16, 14, int(90 * a)), width=int(w + 10), joint="curve")
+    d.line([tuple(p) for p in out], fill=col + (A,), width=int(w), joint="curve")
+    if len(out) >= 2:
+        tip = out[-1]; v = out[-1] - out[-2]; v = v / (np.linalg.norm(v) + 1e-6); n = np.array((-v[1], v[0]))
+        d.polygon([tuple(tip + v * w * 1.6), tuple(tip + n * w * 1.3), tuple(tip - n * w * 1.3)], fill=col + (A,))
+    im.alpha_composite(lay)
+
+def galleon(im, x, y, L, hull=(130, 80, 44), sail=(236, 222, 186), cross=(200, 40, 40), flag=None, a=1.0, t=0.0, oars=False, tilt=0.0):
+    """Yandan renkli yelkenli (kalyon / kadırga). L = gövde boyu px."""
+    lay = Image.new("RGBA", (W, H)); d = ImageDraw.Draw(lay); A = int(255 * a); s = L / 600.0
+    bob = math.sin(t * 2.2 + x * 0.01) * 6 * s
+    def P(px, py):
+        c, sn = math.cos(tilt), math.sin(tilt); return (x + (px * c - py * sn) * s, y + bob + (px * sn + py * c) * s)
+    if oars:
+        for i in range(14):
+            ox = -230 + i * 34; ph = math.sin(t * 4 + i * 0.3) * 18
+            d.line([P(ox, 10), P(ox - 30 + ph, 95)], fill=(90, 60, 40, A), width=max(2, int(4 * s)))
+        d.polygon([P(-300, -10), P(300, -10), P(330, -40), P(260, 40), P(-260, 40), P(-320, -30)], fill=hull + (A,))
+        d.line([P(-300, 5), P(300, 5)], fill=(236, 200, 120, A), width=max(2, int(6 * s)))
+        for k in range(10): d.ellipse([P(-240 + k * 50 - 9, -28), P(-240 + k * 50 + 9, -10)], fill=(240, 236, 226, A))
+        for mx, h in ((-60, 380), (130, 300)):
+            d.line([P(mx, -10), P(mx, -h)], fill=(80, 56, 36, A), width=max(3, int(8 * s)))
+            d.polygon([P(mx - 10, -h + 10), P(mx + 170 * (1 if mx < 0 else 0.8), -h * 0.25), P(mx - 10, -h * 0.25)], fill=sail + (A,), outline=(150, 130, 100, A))
+        d.pieslice([P(200, -160), P(320, -40)], 180, 360, fill=(190, 40, 40, A))
+    else:
+        d.polygon([P(-300, -60), P(-260, -110), P(-170, -100), P(-150, -40), P(220, -40), P(250, -90), P(320, -80), P(290, 40), P(-250, 50)], fill=hull + (A,))
+        d.line([P(-260, 0), P(290, 0)], fill=(60, 40, 26, A), width=max(2, int(5 * s)))
+        for k in range(8): d.rectangle([P(-200 + k * 55, -20), P(-188 + k * 55, -8)], fill=(40, 28, 20, A))
+        for mx, h, w in ((-180, 330, 110), (0, 420, 140), (170, 340, 110)):
+            d.line([P(mx, -40), P(mx, -h)], fill=(80, 56, 36, A), width=max(3, int(8 * s)))
+            for j, (top, bot) in enumerate(((-h + 20, -h * 0.62), (-h * 0.58, -h * 0.2))):
+                bw = w * (0.85 if j == 0 else 1.0)
+                d.polygon([P(mx - bw / 2, top), P(mx + bw / 2, top), P(mx + bw / 2 + 8, bot), P(mx - bw / 2 - 8, bot)], fill=sail + (A,), outline=(150, 130, 100, A))
+                if cross:
+                    cx, cy = mx, (top + bot) / 2; e = (bot - top) * 0.32
+                    d.line([P(cx - e, cy - e), P(cx + e, cy + e)], fill=cross + (A,), width=max(3, int(9 * s))); d.line([P(cx + e, cy - e), P(cx - e, cy + e)], fill=cross + (A,), width=max(3, int(9 * s)))
+    if flag:
+        mx = -60 if oars else 0; h = 380 if oars else 420
+        d.polygon([P(mx, -h - 10), P(mx + 70, -h + 10 + math.sin(t * 6) * 6), P(mx, -h + 30)], fill=flag + (A,))
+    # su çizgisi köpüğü
+    d.line([P(-280, 44), P(280, 44)], fill=(230, 240, 240, int(140 * a)), width=max(2, int(6 * s)))
+    im.alpha_composite(lay)
+
+def sea_bg(seed=4, top=(60, 120, 150), bot=(20, 62, 88), hz=None):
+    """Referanstaki gibi dokulu mavi deniz arka planı (tam ekran)."""
+    yy = np.linspace(0, 1, H)[:, None, None]; img = np.array(top) * (1 - yy) + np.array(bot) * yy
+    img = img * (0.92 + 0.12 * noise(H, W, 30, seed)[..., None])
+    pil = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)); d = ImageDraw.Draw(pil); r = np.random.default_rng(seed)
+    for _ in range(900):
+        x, y = int(r.integers(0, W)), int(r.integers(0, H)); w = int(r.integers(10, 40)); d.arc((x, y, x + w, y + w // 3), 200, 340, fill=(150, 200, 214), width=2)
+    return np.array(pil)
