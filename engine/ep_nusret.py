@@ -35,6 +35,19 @@ MINES = [MINE_A + (MINE_B - MINE_A) * (i / 25) for i in range(26)]
 OLD_LINES = [((26.30, 40.13), (26.36, 40.105)), ((26.335, 40.15), (26.385, 40.13)), ((26.36, 40.17), (26.405, 40.155))]
 NUSRET_PATH = [(26.415, 40.175), (26.385, 40.12), (26.355, 40.09), MINE_B, MINE_A, (26.25, 40.025)]
 
+def is_sea(p):
+    x, y = MAP.xy(p); x = int(np.clip(x, 0, MAP.w - 1)); y = int(np.clip(y, 0, MAP.h - 1)); return MAP.mask[y, x] < 100
+def snap(p, sea=True, margin=0.014):
+    """Noktayı en yakın deniz (veya kara) noktasına taşı; kıyıdan biraz içeri."""
+    p = np.array(p, float)
+    def ok(q): return all(is_sea(q + d) == sea for d in ((0, 0), (margin, 0), (-margin, 0), (0, margin), (0, -margin)))
+    if ok(p): return p
+    for r in np.arange(0.002, 0.08, 0.002):
+        for a in np.linspace(0, 2 * math.pi, 24, endpoint=False):
+            q = p + (math.cos(a) * r, math.sin(a) * r)
+            if ok(q): return q
+    return p
+
 def path_at(path, u):
     pts = [np.array(p, float) for p in path]; L = [np.linalg.norm(b - a) for a, b in zip(pts, pts[1:])]; tot = sum(L); d = clamp(u) * tot
     for a, b, l in zip(pts, pts[1:], L):
@@ -84,7 +97,7 @@ def allied_pos(k, t, turn):
     else: p = mid + (np.array(turn) - mid) * u2; d = np.array(turn) - mid
     ur = eio(prog(t, 41.0, 45.5))
     if ur > 0: back = np.array((26.10, 39.98)); d = back - p; p = p + (back - p) * ur
-    return p, math.atan2(-(d[1]), d[0] * KX)
+    return snap(p), math.atan2(-(d[1]), d[0] * KX)
 
 def scene(t):
     cam = T.lerp_cam(MAP, CAMK, t); img = cam.render(); px = W / cam.m.ppd / 1  # noqa
@@ -99,7 +112,7 @@ def scene(t):
             T.dashed(img, cam.p(p), cam.p(q), 1, (60, 60, 64), th=4, dash=14, gap=8)
     # Nusret
     if 8.9 <= t <= 19.0:
-        u = prog(t, 9.0, 18.7); pos, d = path_at(NUSRET_PATH, u)
+        u = prog(t, 9.0, 18.7); pos, d = path_at(NUSRET_PATH, u); pos = snap(pos)
         q = cam.p(pos); ang = math.atan2(-d[1], d[0] * KX)
         for j in range(1, 12):
             pp, _ = path_at(NUSRET_PATH, max(0, u - j * 0.01)); T.circle(img, cam.p(pp), 4 + j * 0.6, (220, 230, 232), -1, a=0.35 - j * 0.028)
@@ -117,7 +130,7 @@ def scene(t):
     # müttefik filo
     if 0 <= t <= 5.6:
         for k in range(6):
-            p = cam.p((26.0 + k * 0.045, 39.92 + k * 0.014 + 0.02 * eio(prog(t, 0, 5.6)))); ship(img, p, math.radians(-35), 80, a=fade(t, 0, 5.6, 0.4))
+            p = cam.p(snap((25.97 + k * 0.03, 39.95 + k * 0.006 + 0.02 * eio(prog(t, 0, 5.6))))); ship(img, p, math.radians(-35), 80, a=fade(t, 0, 5.6, 0.4))
     if 26.0 <= t <= 46.0:
         for (nm, k, turn, sink) in ALLIED:
             p, ang = allied_pos(k, t, turn); q = cam.p(p); L = max(110, ppd_out * 0.045); a = fade(t, 26.0, 46.0, 0.4)
@@ -131,7 +144,7 @@ def scene(t):
             if sink: boom(img, q, t, sink, 150)
             if nm == "INFLEXIBLE": boom(img, q, t, 37.4, 120)
     # kıyı topçusu
-    BAT = [(26.36, 40.10), (26.40, 40.14), (26.36, 40.165), (26.33, 40.13), (26.22, 40.05)]
+    BAT = [snap(b, sea=False, margin=0.006) for b in [(26.36, 40.10), (26.40, 40.14), (26.36, 40.165), (26.33, 40.13), (26.22, 40.05)]]
     if 39.2 < t < 43.5:
         for i, b in enumerate(BAT):
             q = cam.p(b); ph = ((t - 39.3) * 1.3 + i * 0.37) % 1
@@ -149,7 +162,7 @@ def scene(t):
     if 12.8 < t < 26:
         T.label(im, tuple(cam.p((26.285, 40.005))), "ERENKÖY KOYU", 34, (255, 244, 220), "sans_b", a=ease(prog(t, 13.4, 14.2)), halo=(60, 70, 90))
     if 8.9 < t < 19.0:
-        pos, _ = path_at(NUSRET_PATH, prog(t, 9.0, 18.7)); T.label(im, tuple(cam.p(pos) + (0, -50)), "NUSRET", 32, (255, 230, 120), "sans_b", a=fade(t, 9.0, 19.0, 0.3), halo=(20, 20, 30))
+        pos, _ = path_at(NUSRET_PATH, prog(t, 9.0, 18.7)); pos = snap(pos); T.label(im, tuple(cam.p(pos) + (0, -50)), "NUSRET", 32, (255, 230, 120), "sans_b", a=fade(t, 9.0, 19.0, 0.3), halo=(20, 20, 30))
     if 16.9 < t < 19.6 or 46 < t:
         T.chip(im, (W / 2, 1420), f"{max(1, int(26 * prog(t, 16.9, 18.7))) if t < 20 else 26} MAYIN", a=fade(t, 16.9, 19.6, 0.3) + ease(prog(t, 46.4, 47.0)), size=40)
     a_d = fade(t, 19.2, 21.4, 0.3); a_p = fade(t, 20.6, 23.9, 0.3)
