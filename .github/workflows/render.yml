@@ -35,9 +35,9 @@ jobs:
       - name: Commit
         run: |
           git config user.name "animasyontarih-bot"; git config user.email "bot@users.noreply.github.com"
-          git add --sparse final narr_s previews 2>/dev/null || true
+          for d in final narr_s previews; do [ -e "$d" ] && git add --sparse "$d"; done
           git diff --cached --quiet && exit 0
-          git commit -qm "render: $(ls render | tr '\n' ' ' | cut -c1-80)"
+          git commit -qm "render: $(git diff --cached --name-only | grep final/ | tr '\n' ' ')"
           git pull --rebase -q && git push
           gh workflow run previews.yml || true
         env: {GH_TOKEN: '${{ github.token }}'}
