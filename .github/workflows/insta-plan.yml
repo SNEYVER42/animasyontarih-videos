@@ -19,7 +19,7 @@ jobs:
           sparse-checkout-cone-mode: false
       - run: python3 paylasim/insta_plan.py
         env:
-          BUFFER_TOKEN_ANIM: ${{ secrets.BUFFER_TOKEN_ANIM }}
+          BUFFER_TOKEN_ANIM: ${{ secrets.ANIMASYON_BUFFER }}
           MODE: ${{ github.event.inputs.mode || 'live' }}
       - name: Commit
         run: |
