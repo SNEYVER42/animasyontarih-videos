@@ -25,11 +25,11 @@ fetch("paylasim/plan.csv?"+Date.now()).then(r=>r.text()).then(t=>{
   const s=csv(t.replace(/^\uFEFF/,"").trim()).slice(1).filter(x=>x[1]);
   const L=document.getElementById("liste"),say={yesil:0,mavi:0,sari:0,gri:0};
   s.forEach((x,i)=>{
-    const d=(x[2]||"taslak").trim(),k=renk(d),ad=x[1].replace(/\.mp4$/,"");say[k]++;
+    const d=(x[2]||"taslak").trim(),k=renk(d),tt=(x[3]||"").trim(),ad=x[1].replace(/\.mp4$/,"");say[k]++;
     const e=document.createElement("div");e.className="k";
-    e.innerHTML=`<video controls preload="metadata" playsinline src="previews/${ad}.mp4#t=0.5"></video><div class="b"><div class="t"></div><span class="d ${k}"></span></div>`;
+    e.innerHTML=`<video controls preload="metadata" playsinline src="previews/${ad}.mp4#t=0.5"></video><div class="b"><div class="t"></div><span class="d ${k}"></span> <span class="d tt"></span></div>`;
     const v=e.querySelector("video");v.onerror=()=>{v.onerror=null;v.src=RAW+"final/"+x[1]+"#t=0.5"};
-    e.querySelector(".t").textContent=(i+1)+". "+x[0];e.querySelector(".d").textContent=d;
+    e.querySelector(".t").textContent=(i+1)+". "+x[0];e.querySelector(".d").textContent="IG: "+d;const T=e.querySelector(".tt");if(tt){T.classList.add(renk(tt));T.textContent="TT: "+tt}else T.remove();
     L.appendChild(e);
   });
   document.getElementById("ozet").textContent=`${s.length} video · ${say.yesil} paylaşıldı · ${say.mavi} planlı · ${say.sari} sırada`+(say.gri?` · ${say.gri} taslak`:"");
