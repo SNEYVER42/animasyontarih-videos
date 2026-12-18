@@ -36,12 +36,12 @@ def sc_hook(t, a, b):
 
 def sc_prev(t, a, b):
     def ex(im, P, t):
-        Q.marker(im, P(CHI), a + 0.2, t, col=JAP, r=16)
+        Q.marker(im, P((128.45, 34.45)), a + 0.2, t, col=JAP, r=16)
         for j in range(4):
-            q = P(CHI) + ((j - 1.5) * 80, (j % 2) * 50)
+            q = P((128.45, 34.45)) + ((j - 1.5) * 80, (j % 2) * 50)
             Q.panokseon(im, q[0], q[1], 140, t=t + j, tilt=0.45 * (1 if j % 2 else -1), a=0.75)
-        K.smoke(im, [P(CHI)], t, a + 0.2, col=(70, 66, 64), rise=260)
-        T.tag(im, tuple(P(CHI) + (-40, 130)), "CHİLCHEOLLYANG MUHAREBESİ", bg=JAP, size=26)
+        K.smoke(im, [P((128.45, 34.45))], t, a + 0.2, col=(70, 66, 64), rise=260)
+        T.tag(im, tuple(P((128.45, 34.45)) + (-40, 130)), "CHİLCHEOLLYANG MUHAREBESİ", bg=JAP, size=26)
         T.tag(im, (W / 2, 560), "KORE DONANMASI YOK OLDU", bg=(40, 36, 34), size=36, a=ease(prog(t, k("yok", 1), k("yok", 1) + 0.4)))
     return mp(t, [(a, 128.4, 34.8, 5.2), (b, 128.6, 34.9, 4.0)], ex)
 
@@ -53,7 +53,7 @@ def sc_yi(t, a, b):
     Q.person(im, 280, 1480, 1.0, (186, 38, 42), head="crown", beard=(40, 36, 34), look=1, arm=0.2)
     Q.person(im, 790, 1520, 1.08, KOR, head="gat", beard=(40, 36, 34), look=-1, arm=0.8, mouth=0.6)
     Q.bubble(im, (W / 2, 660), "HÂLÂ GEMİLERİM VAR!", ease(prog(t, k("hâlâ", 2), k("hâlâ", 2) + 0.35)), w=760, size=48)
-    T.tag(im, (790, 1620), "AMİRAL Yİ SUN-SİN", bg=KOR, size=30)
+    T.tag(im, (790, 1180), "AMİRAL Yİ SUN-SİN", bg=KOR, size=30)
     return im
 
 def sc_vs(t, a, b):
@@ -123,7 +123,7 @@ def sc_end(t, a, b):
 
 cuts = [(0, sc_hook), (1, sc_prev), (2, sc_yi), (3, sc_vs), (4, sc_strait_map), (5, sc_jam), (6, sc_solo), (7, sc_turn), (8, sc_result), (9, sc_end)]
 heads = {0: ("1597", "Myeongnyang", "KORE"), 2: ("1597", "Amiral Yi Sun-sin", "CHOSUN"), 3: ("26 EKİM 1597", "13 vs 133", "MYEONGNYANG"),
-         5: ("26 EKİM 1597", "Dar Boğaz", "ULDOMOK"), 7: ("26 EKİM 1597", "Akıntı Döndü", "MYEONGNYANG"), 8: ("AKŞAM", "Sonuç", "KORE"), 9: ("1597", "Myeongnyang", "")}
+         5: ("26 EKİM 1597", "Dar Boğaz", "ULDOLMOK"), 7: ("26 EKİM 1597", "Akıntı Döndü", "MYEONGNYANG"), 8: ("AKŞAM", "Sonuç", "KORE"), 9: ("1597", "Myeongnyang", "")}
 
 def audio(dur):
     m = K.Mix(dur); m.bed(K.sea(dur, 59), 0.28)

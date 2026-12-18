@@ -62,7 +62,7 @@ def sc_messina(t, a, b):
         Q.person(im, x, 1250, 0.55, (30, 40, 70), head="cap", skin=(230, 190, 156), arm=0.5 + 0.5 * math.sin(t * 5 + j), a=1)
     tc = k("kural", 2); tg = k("bir", 2)
     Q.counter(im, (W / 2, 560), "24 SAAT", "TARAFSIZ LİMAN KURALI", a=fade(t, tc, tg + 0.3))
-    Q.counter(im, (W / 2, 560), "≈ 36 SAAT", "MESSİNA'DA KALDILAR", a=ease(prog(t, tg, tg + 0.4)))
+    Q.counter(im, (W / 2, 560), "~36 SAAT", "MESSİNA'DA KALDILAR", a=ease(prog(t, tg, tg + 0.4)))
     Q.cball(im, 160, 860, 80, "it", look=0.6, t=t)
     T.tag(im, (W / 2, 760), "KÖMÜR ALMAN GEMİLERİNDEN, ELLE", bg=DE, size=32, a=ease(prog(t, k("kömürü", 2), k("kömürü", 2) + 0.4)))
     return im
@@ -148,9 +148,9 @@ def sc_war(t, a, b):
     im = Image.fromarray(np.clip(T.vgrad((90, 40, 40), (200, 120, 70)), 0, 255).astype(np.uint8)).convert("RGBA")
     d = ImageDraw.Draw(im)
     for j in range(16): ang = j / 16 * 2 * math.pi + t * 0.2; d.polygon([(540, 1060), (540 + 1600 * math.cos(ang), 1060 + 1600 * math.sin(ang)), (540 + 1600 * math.cos(ang + 0.12), 1060 + 1600 * math.sin(ang + 0.12))], fill=(220, 140, 80))
-    s = 1 + 0.06 * ease(prog(t, a, a + 0.5)); Q.cball(im, 540, 1120, 260 * s, "ru", angry=True, t=t)
-    Q.bubble(im, (W / 2, 640), "SAVAŞ!", ease(prog(t, k("savaş", 9), k("savaş", 9) + 0.3)), w=520, size=90)
-    T.year_card(im, W / 2, 1520, "2", "KASIM 1914", ease(prog(t, a + 0.2, a + 0.6)), sub="Rusya savaş ilan etti")
+    s = 1 + 0.06 * ease(prog(t, a, a + 0.5)); Q.cball(im, 540, 960, 210 * s, "ru", angry=True, t=t)
+    Q.bubble(im, (W / 2, 560), "SAVAŞ!", ease(prog(t, k("savaş", 9), k("savaş", 9) + 0.3)), w=520, size=90)
+    T.year_card(im, W / 2, 1340, "2", "KASIM 1914", ease(prog(t, a + 0.2, a + 0.6)), sub="Rusya savaş ilan etti")
     return im
 
 def sc_end(t, a, b):

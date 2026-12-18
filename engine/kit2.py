@@ -367,11 +367,11 @@ def chart(im, box, vals, u, col=(236, 190, 60), label=None, a=1.0, ylab=("", "")
     d.text((x0, y1 + 36), ylab[0], font=T.font("sans_b", 28), fill=(200, 190, 170, A), anchor="lm"); d.text((x1, y1 + 36), ylab[1], font=T.font("sans_b", 28), fill=(200, 190, 170, A), anchor="rm")
     im.alpha_composite(lay)
 
-def vs_card(im, l, r, lc, rc, a=1.0, y=760, lsub="", rsub=""):
+def vs_card(im, l, r, lc, rc, a=1.0, y=760, lsub="", rsub="", size=190):
     if a <= 0: return
     T.card(im, (90, y - 170, W - 90, y + 170), a)
     lay = layer(); d = ImageDraw.Draw(lay); A = int(255 * a)
-    d.text((300, y - 10), l, font=T.font("num", 190), fill=lc + (A,), anchor="mm"); d.text((W - 300, y - 10), r, font=T.font("num", 190), fill=rc + (A,), anchor="mm")
+    d.text((300, y - 10), l, font=T.font("num", size), fill=lc + (A,), anchor="mm"); d.text((W - 300, y - 10), r, font=T.font("num", size), fill=rc + (A,), anchor="mm")
     d.text((W / 2, y - 10), "vs", font=T.font("serif_i", 80), fill=(240, 226, 190, A), anchor="mm")
     d.text((300, y + 120), lsub, font=T.font("sans_b", 30), fill=(240, 226, 190, A), anchor="mm"); d.text((W - 300, y + 120), rsub, font=T.font("sans_b", 30), fill=(240, 226, 190, A), anchor="mm")
     im.alpha_composite(lay)

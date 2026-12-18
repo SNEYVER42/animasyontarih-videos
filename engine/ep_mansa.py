@@ -10,7 +10,7 @@ k = lambda f, i: Q.k(ep, f, i)
 GOLD, CRIM, MALI, EGY = (214, 170, 52), (170, 40, 36), (186, 130, 40), (48, 108, 90)
 DARK_SKIN = (106, 68, 44)
 NIANI, TIMB, CAIRO, MECCA = (-11.5, 11.4), (-3.0, 16.8), (31.24, 30.04), (39.8, 21.4)
-MAP = T.Map(-18, 46, 5, 36, 44, seed=60, grid=10, kx=0.92, relief=True, land=(230, 212, 170), sea=(170, 194, 200))
+MAP = T.Map(-32, 58, -16, 48, 32, seed=60, grid=10, kx=0.92, relief=True, land=(230, 212, 170), sea=(170, 194, 200))
 
 def mp(t, keys, ex):
     cam = T.lerp_cam(MAP, keys, t); im = T.to_pil(cam.render()); ex(im, cam.p, t); return im
@@ -87,9 +87,12 @@ def sc_debt(t, a, b):
     d.rectangle((140, 1320, 340, 1440), fill=(110, 74, 44)); d.rectangle((140, 1320, 340, 1350), fill=(70, 46, 26))  # boş sandık
     Q.person(im, 320, 1490, 0.95, (236, 190, 60), head="mali", skin=DARK_SKIN, look=1, arm=0.2)
     Q.person(im, 760, 1490, 0.95, EGY, head="turban", beard=(40, 36, 30), look=-1, arm=0.6)
-    T.card(im, (260, 460, 820, 780), ease(prog(t, k("borç", 7) - 0.5, k("borç", 7))))
-    d.text((W / 2, 560), "BORÇ SENEDİ", font=T.font("serif_b", 54), fill=(246, 236, 210), anchor="mm")
-    d.text((W / 2, 670), "YÜKSEK FAİZLE BORÇ ALDI", font=T.font("sans_b", 32), fill=GOLD, anchor="mm")
+    ac = ease(prog(t, a + 0.15, a + 0.5))
+    T.card(im, (220, 460, 860, 780), ac)
+    lay = Q.layer(); dl = ImageDraw.Draw(lay); A = int(255 * ac)
+    dl.text((W / 2, 560), "BORÇ SENEDİ", font=T.font("serif_b", 54), fill=(246, 236, 210, A), anchor="mm")
+    dl.text((W / 2, 670), "YÜKSEK FAİZLE BORÇ ALDI", font=T.font("sans_b", 32), fill=GOLD + (A,), anchor="mm")
+    im.alpha_composite(lay)
     return im
 
 def sc_atlas(t, a, b):
@@ -108,10 +111,10 @@ def sc_end(t, a, b):
     def ex(im, P, t):
         pts = [P(NIANI), P(TIMB), P((10, 23.5)), P(CAIRO), P(MECCA)]
         T.arrow(im, pts, ease(prog(t, a + 0.1, a + 1.4)), col=GOLD, w=24)
-        for pt, nm in ((NIANI, "MALİ"), (CAIRO, "KAHİRE"), (MECCA, "HİCAZ")): T.tag(im, tuple(P(pt) + (0, -50)), nm, bg=CRIM, size=24)
+        for pt, nm in ((NIANI, "MALİ"), (CAIRO, "KAHİRE"), (MECCA, "HİCAZ")): T.tag(im, tuple(P(pt) + ((-50 if pt == MECCA else 0), -50)), nm, bg=CRIM, size=24)
         K.big_text(im, (W / 2, 560), "MANSA MUSA", size=110, col=(250, 232, 160), a=ease(prog(t, a + 0.15, a + 0.5)))
         T.chip(im, (W / 2, 680), "TEK YOLCULUKLA DALGALANAN PİYASA", a=ease(prog(t, a + 0.3, a + 0.7)), size=28)
-    return mp(t, [(a, 14, 21, 56), (b, 18, 22, 46)], ex)
+    return mp(t, [(a, 16, 21, 58), (b, 20, 22, 54)], ex)
 
 cuts = [(0, sc_hook), (1, sc_mali), (2, sc_caravan), (3, sc_sahara), (4, sc_bazaar), (5, sc_drop), (6, sc_omeri), (7, sc_debt), (8, sc_atlas), (9, sc_end)]
 heads = {0: ("1324", "Altın Dağıtan Hükümdar", "MALİ"), 2: ("1324", "Kervan", "SAHRA"), 4: ("1324", "Kahire Çarşısı", "MISIR"),

@@ -9,7 +9,7 @@ ep = K.Ep("s58_sur")
 k = lambda f, i: Q.k(ep, f, i)
 MAC, TYR, GOLD = (196, 52, 40), (48, 86, 146), (214, 170, 82)
 SUR, CYP, SID = (35.2, 33.27), (33.4, 35.1), (35.38, 33.56)
-MAP = T.Map(27, 39, 29, 38, 95, seed=58, grid=5, kx=0.85, relief=True)
+MAP = T.Map(18, 46, 22, 43, 64, seed=58, grid=5, kx=0.85, relief=True)
 
 def mp(t, keys, ex):
     cam = T.lerp_cam(MAP, keys, t); im = T.to_pil(cam.render()); ex(im, cam.p, t); return im
@@ -110,9 +110,9 @@ def sc_sand(t, a, b):
 def sc_fleet(t, a, b):
     def ex(im, P, t):
         u = ease(prog(t, a + 0.2, b - 0.2))
-        for pt in (CYP, SID):
+        for pt in ((33.8, 34.3), (35.0, 33.9)):
             T.arrow(im, [P(pt), P(((pt[0] + SUR[0]) / 2, (pt[1] + SUR[1]) / 2 - 0.3)), P(SUR)], u, col=MAC, w=20)
-            p = P(pt) + (P(SUR) - P(pt)) * u; Q.trireme(im, p[0], p[1], 190, t=t, col=MAC, flip=pt == SID)
+            p = P(pt) + (P(SUR) - P(pt)) * u; Q.trireme(im, p[0], p[1], 190, t=t, col=MAC, flip=pt[0] > SUR[0])
         Q.marker(im, P(SUR), a + 0.1, t, col=TYR, r=14)
         Q.counter(im, (W / 2, 560), "200+", "FENİKE VE KIBRIS GEMİSİ", a=ease(prog(t, k("iki", 6), k("iki", 6) + 0.4)), size=140)
     return mp(t, [(a, 34.4, 34.3, 8.5), (b, 35.0, 33.4, 5.5)], ex)

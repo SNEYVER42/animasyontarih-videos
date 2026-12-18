@@ -34,7 +34,7 @@ def sc_hook(t, a, b):
 def sc_pa(t, a, b):
     def ex(im, P, t):
         Q.marker(im, P(PA), a + 0.1, t, col=RU, r=15)
-        for j in range(3): Q.warship(im, *(P(PA) + (90 + j * 40, 60 + j * 30)), 160, (190, 194, 200), "jpnavy", t + j, kind="battle", flip=True)
+        for j in range(3): Q.warship(im, *(P((121.6, 38.2)) + (j * 55, j * 30)), 160, (190, 194, 200), "jpnavy", t + j, kind="battle", flip=True)
         T.tag(im, tuple(P(PA) + (0, -90)), "PORT ARTHUR", bg=RU, size=30)
         T.year_card(im, W / 2, 560, "1904", "UZAK DOĞU", ease(prog(t, a + 0.1, a + 0.5)))
     return mp(t, [(a, 124, 37, 16), (b, 122, 38.4, 10)], ex)
@@ -44,8 +44,8 @@ def sc_baltic(t, a, b):
     u = (t - a) * 24
     Q.warship(im, 320 + u, 1320, 740, (70, 76, 86), "runavy", t, kind="battle")
     Q.warship(im, 820 + u * 0.8, 1180, 560, (76, 82, 92), "runavy", t + 1, kind="cruiser")
-    Q.cball(im, 820, 540, 115, "ru", look=0.6, angry=True, t=t)
-    T.tag(im, (W / 2, 540), "BALTIK FİLOSU YOLA ÇIKTI", bg=RU, size=34, a=ease(prog(t, a + 0.15, a + 0.5)))
+    Q.cball(im, 820, 620, 110, "ru", look=0.6, angry=True, t=t)
+    T.tag(im, (W / 2, 430), "BALTIK FİLOSU YOLA ÇIKTI", bg=RU, size=34, a=ease(prog(t, a + 0.15, a + 0.5)))
     return im
 
 def sc_dogger(t, a, b):
@@ -88,7 +88,7 @@ def sc_togo(t, a, b):
     def ex(im, P, t):
         u = ease(prog(t, a + 0.2, b - 0.2))
         T.arrow(im, [P((126.5, 29.0)), P((128.2, 32.0)), P(TSU)], u, col=RU, w=22)
-        for j in range(4): Q.warship(im, *(P((129.0 + j * 0.4, 34.8)) + (0, 0)), 180, (190, 194, 200), "jpnavy", t + j, kind="battle", flip=True)
+        for j in range(4): Q.warship(im, *(P((128.9 + j * 0.35, 34.3))), 180, (190, 194, 200), "jpnavy", t + j, kind="battle", flip=True)
         T.tag(im, tuple(P(TSU) + (0, 90)), "TSUSHİMA BOĞAZI", bg=JP, size=30)
         T.year_card(im, W / 2, 560, "1905", "MAYIS · AMİRAL TOGO", ease(prog(t, a + 0.1, a + 0.5)))
     return mp(t, [(a, 127.5, 32.5, 11), (b, 129.0, 34.2, 7.5)], ex)
@@ -107,7 +107,7 @@ def sc_battle(t, a, b):
 def sc_end(t, a, b):
     im = K.sea_side(t, hz=900, sky=((120, 170, 210), (242, 224, 190)), water=((34, 118, 148), (16, 66, 94)))
     Q.warship(im, 540, 1480, 780, (70, 76, 86), "runavy", t, kind="battle", tilt=0.35, fire=0.7)
-    Q.vs_card(im, "33.000", "2", RU, JP, a=ease(prog(t, a + 0.1, a + 0.4)), y=620, lsub="KİLOMETRE YOL", rsub="GÜNDE BİTTİ")
+    Q.vs_card(im, "33 BİN", "2", RU, JP, a=ease(prog(t, a + 0.1, a + 0.4)), y=620, lsub="KİLOMETRE YOL", rsub="GÜNDE BİTTİ", size=125)
     return im
 
 cuts = [(0, sc_hook), (1, sc_pa), (2, sc_baltic), (3, sc_dogger), (4, sc_aurora), (5, sc_africa), (6, sc_fallen), (7, sc_togo), (8, sc_battle), (9, sc_end)]
