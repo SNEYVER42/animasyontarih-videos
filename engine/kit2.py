@@ -56,6 +56,27 @@ def draw_flag(d, box, kind):
     elif kind == "runavy":  # St Andrew: beyaz zemin mavi çapraz
         d.rectangle(box, fill=(250, 250, 250)); lw = max(3, int(h * 0.16))
         d.line([(x0, y0), (x1, y1)], fill=(30, 70, 170), width=lw); d.line([(x0, y1), (x1, y0)], fill=(30, 70, 170), width=lw)
+    elif kind == "us":
+        for i in range(7): d.rectangle((x0, y0 + h * i / 7, x1, y0 + h * (i + 1) / 7), fill=(196, 30, 44) if i % 2 == 0 else (248, 248, 248))
+        d.rectangle((x0, y0, x0 + w * 0.44, y0 + h * 4 / 7), fill=(26, 48, 118))
+        for ry in range(3):
+            for rx in range(4):
+                sx, sy = x0 + w * (0.08 + rx * 0.095), y0 + h * (0.12 + ry * 0.16)
+                d.ellipse((sx - 2, sy - 2, sx + 2, sy + 2), fill=(250, 250, 250))
+    elif kind == "su":
+        d.rectangle(box, fill=(204, 24, 30)); sx, sy, sr = x0 + w * 0.24, y0 + h * 0.3, h * 0.13
+        d.polygon([(sx + sr * math.cos(math.radians(a)) * (1 if j % 2 == 0 else 0.42), sy + sr * math.sin(math.radians(a)) * (1 if j % 2 == 0 else 0.42)) for j, a in enumerate(range(-90, 270, 36))], fill=(246, 206, 46))
+    elif kind == "es":
+        d.rectangle((x0, y0, x1, y0 + h * 0.25), fill=(198, 28, 36)); d.rectangle((x0, y0 + h * 0.25, x1, y0 + h * 0.75), fill=(242, 196, 34)); d.rectangle((x0, y0 + h * 0.75, x1, y1), fill=(198, 28, 36))
+    elif kind == "pt":  # 1494 beyaz zemin mavi kalkanlar + altın çerçeve
+        d.rectangle(box, fill=(246, 244, 236)); d.rectangle((x0, y0, x1, y1), outline=(180, 140, 50), width=max(2, int(h * 0.06)))
+        cx, cy, r = x0 + w * 0.5, y0 + h * 0.5, h * 0.18
+        for dx, dy in ((0, 0), (-r * 1.1, 0), (r * 1.1, 0), (0, -r * 1.1), (0, r * 1.1)):
+            d.ellipse((cx + dx - r * 0.42, cy + dy - r * 0.42, cx + dx + r * 0.42, cy + dy + r * 0.42), fill=(30, 68, 160))
+    elif kind == "nl":
+        for i, c in enumerate(((186, 28, 42), (248, 248, 248), (32, 68, 154))): d.rectangle((x0, y0 + h * i / 3, x1, y0 + h * (i + 1) / 3), fill=c)
+    elif kind == "fr":
+        for i, c in enumerate(((30, 64, 160), (248, 248, 248), (206, 34, 44))): d.rectangle((x0 + w * i / 3, y0, x0 + w * (i + 1) / 3, y1), fill=c)
     else:
         d.rectangle(box, fill=kind if isinstance(kind, tuple) else (180, 180, 180))
 
@@ -412,3 +433,35 @@ def globe_route(im, pts, u, lon0, lat0, R, cx, cy, col=(220, 40, 40), w=12):
     if len(seg) > 1: d.line(seg, fill=col + (240,), width=w, joint="curve")
     im.alpha_composite(lay)
     lo, la = P[n - 1]; p, vis = gproj(lo, la, lon0, lat0, R, cx, cy); return p, vis
+
+# ---------------- uçak & lale ----------------
+def plane(im, x, y, L, col=(214, 218, 226), a=1.0, ang=0.0):
+    """Üstten/hafif açılı nakliye uçağı (C-47/C-54). ang derece."""
+    if a <= 0: return
+    lay = layer(); d = ImageDraw.Draw(lay); s = L / 200.0; A = int(255 * a)
+    ca, sa = math.cos(math.radians(ang)), math.sin(math.radians(ang))
+    def P(px, py): return (x + (px * ca - py * sa) * s, y + (px * sa + py * ca) * s)
+    dk = tuple(int(c * 0.65) for c in col)
+    d.polygon([P(-20, -14), P(16, -98), P(32, -98), P(14, -14)], fill=col + (A,))
+    d.polygon([P(-20, 14), P(16, 98), P(32, 98), P(14, 14)], fill=col + (A,))
+    d.polygon([P(-78, -8), P(-62, -40), P(-52, -40), P(-62, -8)], fill=col + (A,))
+    d.polygon([P(-78, 8), P(-62, 40), P(-52, 40), P(-62, 8)], fill=col + (A,))
+    d.polygon([P(-88, 0), P(-68, -10), P(66, -12), P(96, 0), P(66, 12), P(-68, 10)], fill=col + (A,), outline=dk + (A,))
+    d.polygon([P(70, -7), P(86, 0), P(70, 7)], fill=(40, 52, 74, A))
+    for py in (-44, -22, 22, 44): d.line([P(24, py - 8), P(24, py + 8)], fill=(60, 64, 70, A), width=max(2, int(3 * s)))
+    im.alpha_composite(lay)
+
+def tulip(im, x, y, s, col=(210, 38, 48), stripe=(250, 234, 166), a=1.0, sway=0.0):
+    """Alacalı lale çiçeği + sap + yapraklar (y = kök/taban)."""
+    if a <= 0: return
+    lay = layer(); d = ImageDraw.Draw(lay); A = int(255 * a)
+    tx, ty = x + sway * 24 * s, y - 260 * s
+    d.line([(x, y), (tx, ty)], fill=(58, 124, 62, A), width=max(4, int(14 * s)))
+    d.polygon([(x, y - 20 * s), (x - 90 * s, y - 150 * s), (x - 50 * s, y - 180 * s), (x - 8 * s, y - 60 * s)], fill=(64, 136, 68, A))
+    d.polygon([(x, y - 36 * s), (x + 86 * s, y - 166 * s), (x + 48 * s, y - 190 * s), (x + 8 * s, y - 72 * s)], fill=(52, 116, 58, A))
+    d.pieslice((tx - 66 * s, ty - 140 * s, tx + 66 * s, ty + 20 * s), 0, 180, fill=col + (A,))
+    d.polygon([(tx - 66 * s, ty - 60 * s), (tx - 54 * s, ty - 160 * s), (tx - 16 * s, ty - 110 * s), (tx, ty - 172 * s), (tx + 16 * s, ty - 110 * s), (tx + 54 * s, ty - 160 * s), (tx + 66 * s, ty - 60 * s)], fill=col + (A,))
+    if stripe:
+        for dx, h_ in ((-28, 126), (0, 152), (28, 126)):
+            d.polygon([(tx + dx * s, ty - h_ * s), (tx + (dx - 10) * s, ty - 46 * s), (tx + (dx + 10) * s, ty - 46 * s)], fill=stripe + (A,))
+    im.alpha_composite(lay)
