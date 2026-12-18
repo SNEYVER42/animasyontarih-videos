@@ -1,0 +1,30 @@
+name: tts
+# tts/<ad>.json push edilince ElevenLabs sesini (kelime zamanlarıyla) üretir, aud/ + render/ altına koyar ve render.yml'yi tetikler.
+on:
+  push:
+    paths: ['tts/*.json']
+  workflow_dispatch:
+permissions: {contents: write, actions: write}
+jobs:
+  tts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            tts
+            aud
+            render
+            .github/scripts
+          sparse-checkout-cone-mode: false
+      - name: Ses
+        env: {XI_KEY: '${{ secrets.ELEVENLABS_API_KEY }}'}
+        run: python3 .github/scripts/tts.py tts/*.json
+      - name: Commit ve render
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          git config user.name "animasyontarih-bot"; git config user.email "bot@users.noreply.github.com"
+          git add --sparse aud render; git diff --cached --quiet && exit 0
+          git commit -qm "tts: $(tr '\n' ' ' < /tmp/tts_new.txt)"
+          for i in 1 2 3 4 5; do git pull --rebase -q && git push && break; sleep 5; done
+          for n in $(cat /tmp/tts_new.txt); do gh workflow run render.yml -f job=render/$n.json; sleep 2; done
