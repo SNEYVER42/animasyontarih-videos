@@ -75,7 +75,7 @@ def sc_cancel(t, a, b):
 
 def sc_balance(t, a, b):
     im = K.bg((28, 38, 54), (48, 66, 94))
-    Q.vs_card(im, "ZAMANLAMA", "SAYI", US, JP, a=ease(prog(t, a + 0.1, a + 0.4)), y=660, lsub="İSTİHBARAT ÜSTÜNLÜĞÜ", rsub="KÂĞIT ÜSTÜ GÜÇ", size=78)
+    Q.vs_card(im, "ZAMANLAMA", "SAYI", US, JP, a=ease(prog(t, a + 0.1, a + 0.4)), y=660, lsub="İSTİHBARAT ÜSTÜNLÜĞÜ", rsub="KÂĞIT ÜSTÜ GÜÇ", size=68)
     return im
 
 def sc_end(t, a, b):

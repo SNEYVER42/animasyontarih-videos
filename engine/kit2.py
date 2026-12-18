@@ -420,7 +420,10 @@ def vs_card(im, l, r, lc, rc, a=1.0, y=760, lsub="", rsub="", size=190):
     if a <= 0: return
     T.card(im, (90, y - 170, W - 90, y + 170), a)
     lay = layer(); d = ImageDraw.Draw(lay); A = int(255 * a)
-    d.text((300, y - 10), l, font=T.font("num", size), fill=lc + (A,), anchor="mm"); d.text((W - 300, y - 10), r, font=T.font("num", size), fill=rc + (A,), anchor="mm")
+    sz = size
+    while sz > 36 and (d.textlength(l, font=T.font("num", sz)) > 350 or d.textlength(r, font=T.font("num", sz)) > 350):
+        sz -= 4
+    d.text((300, y - 10), l, font=T.font("num", sz), fill=lc + (A,), anchor="mm"); d.text((W - 300, y - 10), r, font=T.font("num", sz), fill=rc + (A,), anchor="mm")
     d.text((W / 2, y - 10), "vs", font=T.font("serif_i", 80), fill=(240, 226, 190, A), anchor="mm")
     d.text((300, y + 120), lsub, font=T.font("sans_b", 30), fill=(240, 226, 190, A), anchor="mm"); d.text((W - 300, y + 120), rsub, font=T.font("sans_b", 30), fill=(240, 226, 190, A), anchor="mm")
     im.alpha_composite(lay)

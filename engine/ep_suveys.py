@@ -11,7 +11,7 @@ SUEZ, PORTS = (32.55, 29.97), (32.31, 31.26)
 CAPE_R = [(5, 36), (-10, 35), (-18, 14), (18, -35), (42, -18), (58, 12), (72, 18)]
 SUEZ_R = [(5, 36), (18, 35), (32.3, 31.2), (34.5, 26), (44, 12), (72, 18)]
 G = T.Globe(tex_ppd=10, seed=69)
-MAP = T.color_map(18, 46, 20, 42, 72, seed=69, kx=0.88)
+MAP = T.color_map(18, 46, 14, 48, 56, seed=69, kx=0.88)
 
 def mp(t, keys, ex):
     cam = T.lerp_cam(MAP, keys, t); im = T.to_pil(cam.render()); ex(im, cam.p, t); return im
@@ -62,7 +62,7 @@ def sc_lakes(t, a, b):
     for cy, rx in ((780, 130), (1080, 160)): d.ellipse((540 - rx, cy - 80, 540 + rx, cy + 80), fill=(44, 144, 174), outline=(140, 120, 86), width=6)
     u = ease(prog(t, a + 0.15, b - 0.15))
     d.rectangle((508, 550, 572, 550 + 800 * u), fill=(38, 128, 158))
-    T.tag(im, (W / 2, 430), "AKDENİZ ↔ GÖLLER ↔ KIZILDENİZ", bg=(30, 110, 140), size=32)
+    T.tag(im, (W / 2, 430), "AKDENİZ · GÖLLER · KIZILDENİZ", bg=(30, 110, 140), size=32)
     return im
 
 def sc_1869(t, a, b):

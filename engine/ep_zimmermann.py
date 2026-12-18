@@ -8,7 +8,7 @@ ep = K.Ep("s71_zimmermann")
 k = lambda f, i: Q.k(ep, f, i)
 DE, UK, US, MX = (54, 58, 66), (26, 52, 126), (30, 56, 130), (20, 122, 68)
 BER, LON, WAS, MEX = (13.4, 52.5), (-0.1, 51.5), (-77.0, 38.9), (-99.1, 19.4)
-MAP = T.Map(-115, 28, 6, 64, 18, seed=71, grid=15, kx=0.82, relief=True)
+MAP = T.Map(-130, 34, -15, 84, 16, seed=71, grid=15, kx=0.68, relief=True)
 
 def mp(t, keys, ex):
     cam = T.lerp_cam(MAP, keys, t); im = T.to_pil(cam.render()); ex(im, cam.p, t); return im
@@ -34,7 +34,7 @@ def sc_send(t, a, b):
         Q.marker(im, P(MEX), a + 0.2, t, col=MX, r=15)
         T.tag(im, tuple(P(MEX) + (0, -60)), "MEKSİKA", bg=MX, size=28)
         T.chip(im, (W / 2, 440), "ALMANYA → MEKSİKA GİZLİ MESAJ", a=ease(prog(t, a + 0.1, a + 0.5)), size=28)
-    return mp(t, [(a, -44, 36, 96), (b, -52, 32, 92)], ex)
+    return mp(t, [(a, -22, 42, 66), (b, -72, 28, 66)], ex)
 
 def sc_offer(t, a, b):
     im, d = Q.room(wall=(206, 202, 190), floor=(118, 92, 64))

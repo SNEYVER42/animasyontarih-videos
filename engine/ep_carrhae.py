@@ -8,7 +8,7 @@ ep = K.Ep("s70_carrhae")
 k = lambda f, i: Q.k(ep, f, i)
 ROM, PAR, GOLD = (196, 44, 38), (66, 118, 86), (220, 176, 60)
 HAR, ANT, ARM = (39.03, 36.86), (36.16, 36.2), (41.0, 39.5)
-MAP = T.color_map(28, 52, 28, 46, 54, seed=70, kx=0.82)
+MAP = T.color_map(26, 54, 22, 52, 46, seed=70, kx=0.82)
 
 def mp(t, keys, ex):
     cam = T.lerp_cam(MAP, keys, t); im = T.to_pil(cam.render()); ex(im, cam.p, t); return im

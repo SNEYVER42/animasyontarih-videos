@@ -8,7 +8,7 @@ ep = K.Ep("s78_yam")
 k = lambda f, i: Q.k(ep, f, i)
 MOG, GOLD = (156, 72, 38), (220, 176, 60)
 KAR, BEJ, SAM, TAB = (102.8, 47.2), (116.4, 39.9), (66.9, 39.6), (46.3, 38.1)
-MAP = T.Map(20, 136, 16, 64, 18, seed=78, grid=15, kx=0.82, relief=True)
+MAP = T.Map(18, 140, 0, 80, 16, seed=78, grid=15, kx=0.68, relief=True)
 
 def mp(t, keys, ex):
     cam = T.lerp_cam(MAP, keys, t); im = T.to_pil(cam.render()); ex(im, cam.p, t); return im
@@ -32,7 +32,7 @@ def sc_yam(t, a, b):
         T.arrow(im, pts, 1.0, col=MOG, w=18)
         for pt in (BEJ, KAR, SAM, TAB): Q.marker(im, P(pt), a + 0.1, t, col=GOLD, r=14)
         T.chip(im, (W / 2, 440), "YAM HABERLEŞME AĞI", a=ease(prog(t, a + 0.1, a + 0.5)), size=34)
-    return mp(t, [(a, 82, 42, 74), (b, 78, 42, 68)], ex)
+    return mp(t, [(a, 82, 42, 58), (b, 78, 42, 52)], ex)
 
 def sc_khan(t, a, b):
     im, d = steppe_bg(t)
@@ -61,7 +61,7 @@ def sc_far(t, a, b):
         u = ease(prog(t, a + 0.15, b - 0.15))
         T.arrow(im, [P(KAR), P(SAM), P(TAB)], u, col=GOLD, w=20)
         T.chip(im, (W / 2, 440), "TEK ATIN AŞAMAYACAĞI MESAFELER", a=ease(prog(t, a + 0.1, a + 0.5)), size=28)
-    return mp(t, [(a, 74, 42, 64), (b, 66, 40, 56)], ex)
+    return mp(t, [(a, 74, 42, 54), (b, 66, 40, 48)], ex)
 
 def sc_supply(t, a, b):
     im, d = Q.room(wall=(218, 198, 162), floor=(132, 92, 58))
@@ -82,7 +82,7 @@ def sc_empire(t, a, b):
         for pt in (BEJ, KAR, SAM, TAB): Q.marker(im, P(pt), a, t, col=MOG, r=14)
         T.arrow(im, [P(BEJ), P(KAR), P(SAM), P(TAB)], 1.0, col=GOLD, w=16)
         T.chip(im, (W / 2, 440), "DEVASA KARA İMPARATORLUĞU", a=ease(prog(t, a + 0.1, a + 0.5)), size=30)
-    return mp(t, [(a, 82, 42, 74), (b, 80, 42, 70)], ex)
+    return mp(t, [(a, 82, 42, 58), (b, 80, 42, 54)], ex)
 
 def sc_end(t, a, b):
     im, d = steppe_bg(t)

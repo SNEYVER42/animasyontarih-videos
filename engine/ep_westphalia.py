@@ -8,7 +8,7 @@ ep = K.Ep("s84_westphalia")
 k = lambda f, i: Q.k(ep, f, i)
 FR, SE, NL, GOLD = (36, 70, 160), (24, 98, 168), (196, 52, 40), (214, 170, 82)
 MUN, OSN = (7.62, 51.96), (8.05, 52.28)
-MAP = T.Map(-14, 34, 36, 66, 38, seed=84, grid=10, kx=0.72, relief=True)
+MAP = T.Map(-16, 36, 24, 76, 30, seed=84, grid=10, kx=0.72, relief=True)
 
 def mp(t, keys, ex):
     cam = T.lerp_cam(MAP, keys, t); im = T.to_pil(cam.render()); ex(im, cam.p, t); return im

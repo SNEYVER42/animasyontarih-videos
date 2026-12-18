@@ -8,7 +8,7 @@ ep = K.Ep("s85_hansa")
 k = lambda f, i: Q.k(ep, f, i)
 HAN, SEA, GOLD = (196, 44, 38), (36, 118, 148), (220, 176, 60)
 LUB, BERG, LON, NOV = (10.68, 53.87), (5.32, 60.39), (-0.1, 51.5), (31.27, 58.52)
-MAP = T.color_map(-14, 44, 42, 70, 34, seed=85, kx=0.68)
+MAP = T.color_map(-16, 46, 28, 83, 28, seed=85, kx=0.68)
 
 def mp(t, keys, ex):
     cam = T.lerp_cam(MAP, keys, t); im = T.to_pil(cam.render()); ex(im, cam.p, t); return im
@@ -30,7 +30,7 @@ def sc_cities(t, a, b):
     def ex(im, P, t):
         for pt, nm in ((LON, "LONDRA"), (BERG, "BERGEN"), (LUB, "LÜBECK"), (NOV, "NOVGOROD")):
             Q.marker(im, P(pt), a + 0.1, t, col=HAN, r=14); T.tag(im, tuple(P(pt) + (0, -48)), nm, bg=HAN, size=24)
-    return mp(t, [(a, 12, 56, 42), (b, 14, 56, 40)], ex)
+    return mp(t, [(a, 14, 56, 42), (b, 15, 56, 40)], ex)
 
 def sc_lubeck(t, a, b):
     def ex(im, P, t):

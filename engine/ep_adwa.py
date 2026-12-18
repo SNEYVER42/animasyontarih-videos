@@ -9,7 +9,7 @@ k = lambda f, i: Q.k(ep, f, i)
 ET, IT, GOLD = (24, 138, 66), (34, 118, 76), (230, 186, 46)
 DARK_SKIN = (106, 68, 44)
 ADW, ADD = (38.9, 14.16), (38.74, 9.03)
-MAP = T.color_map(26, 54, 0, 26, 46, seed=80, kx=0.98)
+MAP = T.color_map(18, 62, -16, 40, 30, seed=80, kx=0.95)
 
 def mp(t, keys, ex):
     cam = T.lerp_cam(MAP, keys, t); im = T.to_pil(cam.render()); ex(im, cam.p, t); return im
@@ -74,7 +74,7 @@ def sc_symbol(t, a, b):
     def ex(im, P, t):
         Q.marker(im, P(ADW), a, t, col=GOLD, r=20)
         T.tag(im, tuple(P(ADW) + (0, -70)), "BAĞIMSIZLIK SİMGESİ", bg=ET, size=30)
-    return mp(t, [(a, 38, 12, 28), (b, 38, 10, 34)], ex)
+    return mp(t, [(a, 38, 12, 24), (b, 38, 11, 28)], ex)
 
 def sc_treaty(t, a, b):
     im = K.paper(base=(226, 210, 174)); d = ImageDraw.Draw(im)

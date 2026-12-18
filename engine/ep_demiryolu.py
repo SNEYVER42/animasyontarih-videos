@@ -8,7 +8,7 @@ ep = K.Ep("s79_demiryolu")
 k = lambda f, i: Q.k(ep, f, i)
 US, GOLD = (30, 56, 130), (214, 170, 62)
 OMA, PRO, SAC = (-95.9, 41.25), (-112.5, 41.6), (-121.5, 38.6)
-MAP = T.Map(-135, -62, 18, 56, 22, seed=79, grid=10, kx=0.82, relief=True)
+MAP = T.Map(-142, -56, 2, 76, 18, seed=79, grid=10, kx=0.72, relief=True)
 
 def mp(t, keys, ex):
     cam = T.lerp_cam(MAP, keys, t); im = T.to_pil(cam.render()); ex(im, cam.p, t); return im
@@ -23,7 +23,7 @@ def tracks_bg(t):
 def sc_hook(t, a, b):
     im, d = tracks_bg(t)
     Q.train(im, 420 + (t - a) * 50, 1355, 760, t=t)
-    Q.vs_card(im, "6 AY", "2 HAFTA", (180, 44, 40), US, a=ease(prog(t, a + 0.1, a + 0.45)), y=540, lsub="ESKİ KARA YOLU", rsub="TRENLE YOLCULUK", size=115)
+    Q.vs_card(im, "6 AY", "2 HAFTA", (180, 44, 40), US, a=ease(prog(t, a + 0.1, a + 0.45)), y=540, lsub="ESKİ KARA YOLU", rsub="TRENLE YOLCULUK", size=96)
     return im
 
 def sc_act(t, a, b):
@@ -83,7 +83,7 @@ def sc_network(t, a, b):
         for p0, p1 in ((OMA, PRO), (SAC, PRO), ((-87.6, 41.8), OMA), ((-74.0, 40.7), (-87.6, 41.8)), ((-96.8, 32.8), OMA)):
             T.arrow(im, [P(p0), P(p1)], ease(prog(t, a + 0.1, b - 0.1)), col=US, w=14)
         T.chip(im, (W / 2, 440), "AĞ KITANIN GENELİNE YAYILDI", a=ease(prog(t, a + 0.1, a + 0.5)), size=30)
-    return mp(t, [(a, -98, 39, 54), (b, -96, 39, 50)], ex)
+    return mp(t, [(a, -98, 39, 50), (b, -96, 39, 46)], ex)
 
 def sc_end(t, a, b):
     im, d = tracks_bg(t)
