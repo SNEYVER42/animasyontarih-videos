@@ -7,7 +7,8 @@ import base64, json, os, sys, uuid, urllib.request, urllib.error
 
 VOICE = "9IVUOktoy2pc7WdsXQgd"
 MODEL = os.environ.get("TTS_MODEL", "eleven_v4")
-KEY = os.environ["XI_KEY"]
+KEY = os.environ["XI_KEY"].strip().strip('"').strip("'")
+print("anahtar uzunlugu:", len(KEY), "baslangic:", KEY[:3])
 API = "https://api.elevenlabs.io/v1"
 
 def req(url, data, ctype):
