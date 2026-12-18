@@ -16,7 +16,7 @@ def mp(t, keys, ex):
 
 def strait_top(t, rot=0.0, hit=0.0):
     """Üstten yüksek çözünürlüklü Myeongnyang (Uldolmok) Boğazı."""
-    im = Image.fromarray(K.sea_bg(59, top=(34, 114, 146), bot=(22, 86, 118))).convert("RGBA"); d = ImageDraw.Draw(im)
+    im = Image.fromarray(T.sea_bg(59, top=(34, 114, 146), bot=(22, 86, 118))).convert("RGBA"); d = ImageDraw.Draw(im)
     # akan akıntı çizgileri
     dirn = -1 if rot < 0.5 else 1
     for j in range(18):

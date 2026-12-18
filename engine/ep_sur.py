@@ -16,7 +16,7 @@ def mp(t, keys, ex):
 
 def coast_view(t, mole=0.0, tombolo=0.0):
     """Kıyı (sağ) - deniz - Sur adası (sol) kuşbakışı/perspektif harita."""
-    im = Image.fromarray(K.sea_bg(58, top=(74, 142, 166), bot=(34, 96, 126))).convert("RGBA"); d = ImageDraw.Draw(im)
+    im = Image.fromarray(T.sea_bg(58, top=(74, 142, 166), bot=(34, 96, 126))).convert("RGBA"); d = ImageDraw.Draw(im)
     # sağda anakara kıyısı
     d.polygon([(780, 0), (W, 0), (W, H), (750, H), (800, 1400), (770, 960), (810, 500)], fill=(216, 198, 154))
     d.line([(780, 0), (810, 500), (770, 960), (800, 1400), (750, H)], fill=(140, 120, 86), width=8)
