@@ -76,7 +76,6 @@ def cball(im, x, y, r, kind, look=0.0, angry=False, scared=False, hat=None, a=1.
         cx = ex + sx * R * 0.3; rw, rh = R * 0.17, R * (0.12 if angry else 0.21)
         if scared: rw, rh = R * 0.2, R * 0.26
         d.ellipse((cx - rw, ey - rh, cx + rw, ey + rh), fill=(255, 255, 255), outline=(20, 18, 16), width=max(2, R // 30))
-        if angry: d.line([(cx - rw * 1.3, ey - rh * 2.2 + (sx * -1) * rh * 0.0 - (0 if sx < 0 else 0)), (cx + rw * 1.3, ey - rh * 2.2)], fill=(20, 18, 16), width=max(3, R // 14))
     if angry:  # kaşlar içe eğik
         for sx in (-1, 1):
             cx = ex + sx * R * 0.3; d.line([(cx - sx * R * 0.22, ey - R * 0.3), (cx + sx * R * 0.18, ey - R * 0.2)], fill=(20, 18, 16), width=max(4, R // 12))
