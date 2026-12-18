@@ -77,6 +77,34 @@ def draw_flag(d, box, kind):
         for i, c in enumerate(((186, 28, 42), (248, 248, 248), (32, 68, 154))): d.rectangle((x0, y0 + h * i / 3, x1, y0 + h * (i + 1) / 3), fill=c)
     elif kind == "fr":
         for i, c in enumerate(((30, 64, 160), (248, 248, 248), (206, 34, 44))): d.rectangle((x0 + w * i / 3, y0, x0 + w * (i + 1) / 3, y1), fill=c)
+    elif kind == "se":
+        d.rectangle(box, fill=(24, 98, 168))
+        d.rectangle((x0 + w * 0.28, y0, x0 + w * 0.44, y1), fill=(246, 202, 26))
+        d.rectangle((x0, y0 + h * 0.38, x1, y0 + h * 0.62), fill=(246, 202, 26))
+    elif kind == "eg":
+        for i, c in enumerate(((206, 24, 38), (248, 248, 248), (22, 22, 24))): d.rectangle((x0, y0 + h * i / 3, x1, y0 + h * (i + 1) / 3), fill=c)
+        d.ellipse((x0 + w * 0.44, y0 + h * 0.4, x0 + w * 0.56, y0 + h * 0.6), fill=(210, 168, 52))
+    elif kind == "cl":
+        d.rectangle((x0, y0, x1, y0 + h / 2), fill=(248, 248, 248)); d.rectangle((x0, y0 + h / 2, x1, y1), fill=(208, 32, 42))
+        d.rectangle((x0, y0, x0 + w * 0.38, y0 + h / 2), fill=(24, 54, 138))
+        sx, sy, sr = x0 + w * 0.19, y0 + h * 0.25, h * 0.13
+        d.polygon([(sx + sr * math.cos(math.radians(a)) * (1 if j % 2 == 0 else 0.42), sy + sr * math.sin(math.radians(a)) * (1 if j % 2 == 0 else 0.42)) for j, a in enumerate(range(-90, 270, 36))], fill=(250, 250, 250))
+    elif kind == "et":
+        for i, c in enumerate(((24, 138, 66), (246, 204, 34), (206, 30, 42))): d.rectangle((x0, y0 + h * i / 3, x1, y0 + h * (i + 1) / 3), fill=c)
+        d.ellipse((x0 + w * 0.36, y0 + h * 0.3, x0 + w * 0.64, y0 + h * 0.7), fill=(26, 72, 168))
+    elif kind == "cn":  # Ming: altın/kırmızı ejderha rengi
+        d.rectangle(box, fill=(238, 186, 44)); d.ellipse((x0 + w * 0.32, y0 + h * 0.28, x0 + w * 0.68, y0 + h * 0.72), outline=(186, 28, 32), width=max(3, int(h * 0.1)))
+    elif kind == "mx":
+        for i, c in enumerate(((18, 118, 68), (248, 248, 248), (206, 28, 42))): d.rectangle((x0 + w * i / 3, y0, x0 + w * (i + 1) / 3, y1), fill=c)
+        d.ellipse((x0 + w * 0.44, y0 + h * 0.4, x0 + w * 0.56, y0 + h * 0.6), fill=(134, 90, 46))
+    elif kind == "tz":  # Zanzibar kırmızı bayrak
+        d.rectangle(box, fill=(196, 24, 36))
+    elif kind == "at":
+        for i, c in enumerate(((206, 28, 42), (248, 248, 248), (206, 28, 42))): d.rectangle((x0, y0 + h * i / 3, x1, y0 + h * (i + 1) / 3), fill=c)
+    elif kind == "ch":
+        d.rectangle(box, fill=(210, 26, 36))
+        d.rectangle((x0 + w * 0.42, y0 + h * 0.22, x0 + w * 0.58, y0 + h * 0.78), fill=(250, 250, 250))
+        d.rectangle((x0 + w * 0.26, y0 + h * 0.4, x0 + w * 0.74, y0 + h * 0.6), fill=(250, 250, 250))
     else:
         d.rectangle(box, fill=kind if isinstance(kind, tuple) else (180, 180, 180))
 
@@ -464,4 +492,69 @@ def tulip(im, x, y, s, col=(210, 38, 48), stripe=(250, 234, 166), a=1.0, sway=0.
     if stripe:
         for dx, h_ in ((-28, 126), (0, 152), (28, 126)):
             d.polygon([(tx + dx * s, ty - h_ * s), (tx + (dx - 10) * s, ty - 46 * s), (tx + (dx + 10) * s, ty - 46 * s)], fill=stripe + (A,))
+    im.alpha_composite(lay)
+
+# ---------------- uçak gemisi, tren, su kemeri, dalga halkası ----------------
+def carrier(im, x, y, L, flag_kind=None, t=0.0, a=1.0, fire=0.0, tilt=0.0, flip=False):
+    """Yandan büyük uçak gemisi (Midway)."""
+    s = L / 700.0; f = -1 if flip else 1; lay = layer(); d = ImageDraw.Draw(lay)
+    ca, sa = math.cos(tilt), math.sin(tilt); bob = math.sin(t * 1.9 + x * 0.01) * 5 * s
+    def P(px, py): px *= f; return (x + (px * ca - py * sa) * s, y + bob + (px * sa + py * ca) * s)
+    A = int(255 * a)
+    d.polygon([P(-340, 0), P(350, -8), P(320, 48), P(-310, 48)], fill=(86, 92, 102, A))
+    d.polygon([P(-350, -14), P(360, -14), P(345, 0), P(-335, 0)], fill=(64, 68, 76, A))
+    d.line([P(-330, -7), P(330, -7)], fill=(236, 224, 170, A), width=max(2, int(4 * s)))
+    d.polygon([P(40, -14), P(140, -14), P(130, -96), P(56, -96)], fill=(116, 122, 132, A))
+    d.line([P(96, -96), P(96, -180)], fill=(70, 74, 82, A), width=max(2, int(5 * s)))
+    for px in (-200, -110, -20):
+        d.polygon([P(px - 22, -16), P(px + 26, -16), P(px + 8, -32), P(px - 18, -28)], fill=(44, 52, 64, A))
+    d.line([P(-320, 50), P(330, 50)], fill=(230, 240, 244, int(140 * a)), width=max(2, int(7 * s)))
+    im.alpha_composite(lay)
+    if flag_kind:
+        fx, fy = P(96, -170); flag(im, fx - (0 if not flip else 60 * s), fy - 50 * s, flag_kind, s=max(0.4, s * 1.3), t=t, a=a)
+    if fire > 0:
+        fl = layer(); df = ImageDraw.Draw(fl)
+        for j, px in enumerate((-180, -30, 140)):
+            fx, fy = P(px, -14); hh = (70 + 30 * math.sin(t * 9 + j)) * s * 1.4 * fire
+            df.polygon([(fx - 34 * s, fy), (fx, fy - hh), (fx + 34 * s, fy)], fill=(250, 150, 40, int(230 * a)))
+        im.alpha_composite(fl)
+
+def train(im, x, y, L, t=0.0, a=1.0, flip=False):
+    """Yandan buharlı lokomotif + vagon (Demiryolu)."""
+    s = L / 600.0; f = -1 if flip else 1; lay = layer(); d = ImageDraw.Draw(lay); A = int(255 * a)
+    def P(px, py): return (x + px * f * s, y + py * s)
+    def box(x0, y0, x1, y1): return [P(x0, y0), P(x1, y0), P(x1, y1), P(x0, y1)]
+    d.polygon(box(-290, -80, -60, -10), fill=(120, 74, 44, A))
+    d.polygon(box(-40, -110, 44, -10), fill=(44, 44, 48, A))
+    d.polygon(box(44, -84, 210, -10), fill=(36, 36, 40, A))
+    d.polygon([P(210, -10), P(270, 0), P(210, 0)], fill=(170, 44, 40, A))
+    d.polygon(box(156, -156, 186, -84), fill=(36, 36, 40, A))
+    for wx, r_ in ((-240, 22), (-110, 22), (-10, 32), (80, 32), (164, 22)):
+        wc = P(wx, 0); rr = r_ * s; d.ellipse((wc[0] - rr, wc[1] - rr, wc[0] + rr, wc[1] + rr), fill=(64, 60, 56, A), outline=(214, 170, 82, A), width=max(2, int(4 * s)))
+    im.alpha_composite(lay)
+    sm = layer(); ds = ImageDraw.Draw(sm)
+    for j in range(6):
+        ph = (t * 0.6 + j / 6) % 1; sc = P(170 - 240 * ph * 0.8, -165 - ph * 130); rr = (18 + 52 * ph) * s
+        ds.ellipse((sc[0] - rr, sc[1] - rr, sc[0] + rr, sc[1] + rr), fill=(224, 222, 218, int(150 * (1 - ph) * a)))
+    im.alpha_composite(sm.filter(ImageFilter.GaussianBlur(4)))
+
+def aqueduct(d, y, h, col=(208, 188, 152), tiers=3):
+    """3 katlı Roma su kemeri (Pont du Gard)."""
+    th = h / tiers
+    for tr_ in range(tiers):
+        yb = y - tr_ * th; yt = yb - th; n = 4 + tr_ * 4; step = W / n
+        d.rectangle((0, yt, W, yb), fill=col)
+        for j in range(n):
+            cx = (j + 0.5) * step; rw = step * 0.34
+            d.rectangle((cx - rw, yt + th * 0.35, cx + rw, yb), fill=(136, 186, 220))
+            d.pieslice((cx - rw, yt + th * 0.14, cx + rw, yt + th * 0.56), 180, 360, fill=(136, 186, 220))
+        d.rectangle((0, yt, W, yt + 12), fill=tuple(int(c * 0.85) for c in col))
+
+def waves_ring(im, cx, cy, u, col=(60, 170, 210), max_r=420):
+    """Yayılan tsunami/telsiz halkaları."""
+    if u <= 0: return
+    lay = layer(); d = ImageDraw.Draw(lay)
+    for k in range(3):
+        ph = (u + k * 0.33) % 1.0; r = max(8.0, ph * max_r); al = int(220 * (1 - ph))
+        d.ellipse((cx - r, cy - r, cx + r, cy + r), outline=col + (al,), width=6)
     im.alpha_composite(lay)
