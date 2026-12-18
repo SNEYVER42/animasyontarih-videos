@@ -33,7 +33,7 @@ def sc_hook(t, a, b):
 
 def sc_pa(t, a, b):
     def ex(im, P, t):
-        T.marker(im, P(PA), a + 0.1, t, col=RU, r=15)
+        Q.marker(im, P(PA), a + 0.1, t, col=RU, r=15)
         for j in range(3): Q.warship(im, *(P(PA) + (90 + j * 40, 60 + j * 30)), 160, (190, 194, 200), "jpnavy", t + j, kind="battle", flip=True)
         T.tag(im, tuple(P(PA) + (0, -90)), "PORT ARTHUR", bg=RU, size=30)
         T.year_card(im, W / 2, 560, "1904", "UZAK DOĞU", ease(prog(t, a + 0.1, a + 0.5)))

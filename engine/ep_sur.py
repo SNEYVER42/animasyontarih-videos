@@ -45,7 +45,7 @@ def sc_hook(t, a, b):
 
 def sc_map(t, a, b):
     def ex(im, P, t):
-        T.marker(im, P(SUR), a + 0.2, t, col=TYR, r=15)
+        Q.marker(im, P(SUR), a + 0.2, t, col=TYR, r=15)
         T.label(im, tuple(P(SUR) + (-70, -40)), "SUR", size=34, col=TYR)
         T.label(im, tuple(P(CYP) + (0, -50)), "KIBRIS", size=28, col=(70, 60, 46))
         T.chip(im, (W / 2, 1340), "KIYIDAN ≈ 800 METRE AÇIKTA", a=ease(prog(t, k("sekiz", 1), k("sekiz", 1) + 0.4)))
@@ -113,7 +113,7 @@ def sc_fleet(t, a, b):
         for pt in (CYP, SID):
             T.arrow(im, [P(pt), P(((pt[0] + SUR[0]) / 2, (pt[1] + SUR[1]) / 2 - 0.3)), P(SUR)], u, col=MAC, w=20)
             p = P(pt) + (P(SUR) - P(pt)) * u; Q.trireme(im, p[0], p[1], 190, t=t, col=MAC, flip=pt == SID)
-        T.marker(im, P(SUR), a + 0.1, t, col=TYR, r=14)
+        Q.marker(im, P(SUR), a + 0.1, t, col=TYR, r=14)
         Q.counter(im, (W / 2, 560), "200+", "FENİKE VE KIBRIS GEMİSİ", a=ease(prog(t, k("iki", 6), k("iki", 6) + 0.4)), size=140)
     return mp(t, [(a, 34.4, 34.3, 8.5), (b, 35.0, 33.4, 5.5)], ex)
 

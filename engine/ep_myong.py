@@ -36,7 +36,7 @@ def sc_hook(t, a, b):
 
 def sc_prev(t, a, b):
     def ex(im, P, t):
-        T.marker(im, P(CHI), a + 0.2, t, col=JAP, r=16)
+        Q.marker(im, P(CHI), a + 0.2, t, col=JAP, r=16)
         for j in range(4):
             q = P(CHI) + ((j - 1.5) * 80, (j % 2) * 50)
             Q.panokseon(im, q[0], q[1], 140, t=t + j, tilt=0.45 * (1 if j % 2 else -1), a=0.75)
@@ -68,7 +68,7 @@ def sc_strait_map(t, a, b):
     def ex(im, P, t):
         u = ease(prog(t, a + 0.2, b - 0.2))
         T.arrow(im, [P((127.8, 34.1)), P((126.9, 34.2)), P(MYO)], u, col=JAP, w=22)
-        T.marker(im, P(MYO), a + 0.1, t, col=KOR, r=15)
+        Q.marker(im, P(MYO), a + 0.1, t, col=KOR, r=15)
         T.tag(im, tuple(P(MYO) + (40, -100)), "MYEONGNYANG BOĞAZI", bg=KOR, size=28)
         T.tag(im, (W / 2, 560), "AKINTI YÖN DEĞİŞTİRİYOR", bg=(30, 100, 140), size=34, a=ease(prog(t, k("akıntısı", 4), k("akıntısı", 4) + 0.4)))
     return mp(t, [(a, 127.4, 34.4, 5.5), (b, 126.4, 34.55, 3.2)], ex)

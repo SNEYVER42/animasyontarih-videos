@@ -30,7 +30,7 @@ def sc_hook(t, a, b):
 
 def sc_mali(t, a, b):
     def ex(im, P, t):
-        T.marker(im, P(NIANI), a + 0.2, t, col=MALI, r=16)
+        Q.marker(im, P(NIANI), a + 0.2, t, col=MALI, r=16)
         T.label(im, tuple(P(NIANI) + (10, -50)), "MALİ İMPARATORLUĞU", size=30, col=CRIM)
         T.label(im, tuple(P(CAIRO) + (-20, -40)), "KAHİRE", size=28, col=EGY)
         T.year_card(im, W / 2, 560, "1324", "HAC YOLCULUĞU", ease(prog(t, a + 0.1, a + 0.5)), sub="Mansa Musa")
@@ -49,7 +49,7 @@ def sc_sahara(t, a, b):
         pts = [P(NIANI), P(TIMB), P((10, 23.5)), P((21, 27.5)), P(CAIRO)]
         T.arrow(im, pts, u, col=GOLD, w=24)
         idx = min(3, int(u * 4)); q = pts[idx] + (pts[idx + 1] - pts[idx]) * (u * 4 - idx)
-        T.marker(im, q, a, t, col=CRIM, r=14)
+        Q.marker(im, q, a, t, col=CRIM, r=14)
         T.label(im, tuple(P((10, 22)) + (0, -40)), "SAHRA ÇÖLÜ", size=34, col=(120, 86, 48))
         T.label(im, tuple(P(CAIRO) + (-20, -44)), "KAHİRE", size=30, col=EGY)
     return mp(t, [(a, 10, 22, 52), (b, 20, 26, 40)], ex)

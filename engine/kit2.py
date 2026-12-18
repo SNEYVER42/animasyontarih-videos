@@ -13,6 +13,18 @@ def k(ep, frag, i):
     try: return ep.at(frag, ep.s(i) - 0.05)
     except (KeyError, IndexError): return ep.s(min(i, len(ep.S) - 1)) + 0.3
 
+def marker(im, c, t0, t, col=T.RED, r=13):
+    """PIL RGBA üzerine kırmızı/renkli nokta + nabız halkası."""
+    u = prog(t, t0, t0 + 0.4)
+    if u <= 0: return
+    lay = layer(); d = ImageDraw.Draw(lay); x, y = float(c[0]), float(c[1])
+    rr = r * (0.3 + 0.7 * ease(u) + 0.15 * math.sin(min(u, 1) * math.pi))
+    ph = ((t - t0) % 1.4) / 1.4; rp = r + 40 * ph
+    d.ellipse((x - rp, y - rp, x + rp, y + rp), outline=col + (int(204 * (1 - ph) * ease(u)),), width=3)
+    d.ellipse((x - rr - 4, y - rr - 4, x + rr + 4, y + rr + 4), fill=(250, 244, 230, int(255 * ease(u))))
+    d.ellipse((x - rr, y - rr, x + rr, y + rr), fill=col + (int(255 * ease(u)),))
+    im.alpha_composite(lay)
+
 def pop(t, t0, d=0.35): return ease(prog(t, t0, t0 + d))
 
 # ---------------- bayraklar ----------------
@@ -135,7 +147,9 @@ def warship(im, x, y, L, col=(96, 100, 108), flag_kind=None, t=0.0, kind="battle
     d.polygon([tr(p) for p in hull], fill=hc + (A,))
     if kind != "fishing":
         d.line([tr((-345, 40)), tr((340, 40))], fill=(150, 50, 44, A), width=max(2, int(12 * s)))
-        for i in range(14): d.ellipse([tr((-290 + i * 44 - 5, 10)), tr((-290 + i * 44 + 5, 20))], fill=(30, 30, 34, A))
+        for i in range(14):
+            cx_, cy_ = tr((-290 + i * 44, 15)); rr_ = max(2.0, 5.0 * s)
+            d.ellipse((cx_ - rr_, cy_ - rr_, cx_ + rr_, cy_ + rr_), fill=(30, 30, 34, A))
     else:
         d.line([tr((-300, 10)), tr((290, -8))], fill=(240, 220, 170, A), width=max(2, int(8 * s)))
     im.alpha_composite(lay)
@@ -243,11 +257,12 @@ def panokseon(im, x, y, L, t=0.0, flip=False, a=1.0, tilt=0.0, hit=0.0):
     def P(px, py): px *= f; return (x + (px * ca - py * sa) * s, y + bob + (px * sa + py * ca) * s)
     for i in range(16):
         ox = -240 + i * 32; ph = math.sin(t * 4 + i * 0.4) * 16; d.line([P(ox, 20), P(ox - 26 + ph, 100)], fill=(90, 60, 40, A), width=max(2, int(5 * s)))
+    def box(x0, y0, x1, y1): return [P(x0, y0), P(x1, y0), P(x1, y1), P(x0, y1)]
     d.polygon([P(-300, -20), P(300, -20), P(280, 50), P(-280, 50)], fill=(120, 80, 48, A))
-    d.rectangle([P(-240, -110), P(240, -20)] if not flip else [P(240, -110), P(-240, -20)], fill=(150, 104, 64, A))
-    for k in range(9): d.rectangle([P(-220 + k * 52, -80), P(-200 + k * 52, -50)] if not flip else [P(-200 + k * 52, -80), P(-220 + k * 52, -50)], fill=(40, 30, 24, A))
+    d.polygon(box(-240, -110, 240, -20), fill=(150, 104, 64, A))
+    for k in range(9): d.polygon(box(-220 + k * 52, -80, -200 + k * 52, -50), fill=(40, 30, 24, A))
     d.polygon([P(-250, -110), P(250, -110), P(220, -130), P(-220, -130)], fill=(100, 66, 40, A))
-    d.rectangle([P(-60, -200), P(60, -130)] if not flip else [P(60, -200), P(-60, -130)], fill=(170, 60, 50, A)); d.polygon([P(-80, -200), P(80, -200), P(0, -240)], fill=(60, 40, 30, A))
+    d.polygon(box(-60, -200, 60, -130), fill=(170, 60, 50, A)); d.polygon([P(-80, -200), P(80, -200), P(0, -240)], fill=(60, 40, 30, A))
     for mx in (-120, 120):
         d.line([P(mx, -130), P(mx, -380)], fill=(80, 56, 36, A), width=max(3, int(8 * s)))
         d.polygon([P(mx - 70, -370), P(mx + 70, -370), P(mx + 80, -170), P(mx - 80, -170)], fill=(232, 214, 170, A), outline=(150, 120, 90, A))
@@ -262,16 +277,17 @@ def atakebune(im, x, y, L, t=0.0, flip=False, a=1.0, tilt=0.0, broken=0.0):
     s = L / 600.0; f = -1 if flip else 1; lay = layer(); d = ImageDraw.Draw(lay); A = int(255 * a); ca, sa = math.cos(tilt), math.sin(tilt)
     bob = math.sin(t * 2.3 + x * 0.013) * 6 * s
     def P(px, py): px *= f; return (x + (px * ca - py * sa) * s, y + bob + (px * sa + py * ca) * s)
+    def box(x0, y0, x1, y1): return [P(x0, y0), P(x1, y0), P(x1, y1), P(x0, y1)]
     d.polygon([P(-280, -10), P(300, -30), P(270, 50), P(-260, 50)], fill=(80, 56, 40, A))
     d.polygon([P(-220, -10), P(220, -10), P(220, -120), P(-220, -120)], fill=(40, 34, 32, A))
-    for k in range(8): d.rectangle([P(-200 + k * 52, -90), P(-176 + k * 52, -60)], fill=(236, 230, 214, A))
+    for k in range(8): d.polygon(box(-200 + k * 52, -90, -176 + k * 52, -60), fill=(236, 230, 214, A))
     d.polygon([P(-120, -120), P(120, -120), P(100, -200), P(-100, -200)], fill=(236, 230, 214, A)); d.polygon([P(-140, -200), P(140, -200), P(0, -250)], fill=(40, 34, 32, A))
     if broken < 0.5:
         d.line([P(0, -250), P(0, -420)], fill=(70, 50, 34, A), width=max(3, int(8 * s)))
         d.polygon([P(-90, -410), P(90, -410), P(90, -260), P(-90, -260)], fill=(238, 228, 200, A), outline=(140, 120, 90, A))
-        d.ellipse([P(-30, -365), P(30, -305)], outline=(30, 30, 30, A), width=max(2, int(6 * s)))
+        mc = P(0, -335); mr = 30 * s; d.ellipse((mc[0] - mr, mc[1] - mr, mc[0] + mr, mc[1] + mr), outline=(30, 30, 30, A), width=max(2, int(6 * s)))
     for j in range(3):
-        fx = 180 + j * 30; d.line([P(fx, -120), P(fx, -280)], fill=(70, 50, 30, A), width=max(2, int(4 * s))); d.rectangle([P(fx, -280), P(fx + 26, -200)] if not flip else [P(fx + 26, -280), P(fx, -200)], fill=((250, 250, 250) if j % 2 else (30, 30, 30)) + (A,))
+        fx = 180 + j * 30; d.line([P(fx, -120), P(fx, -280)], fill=(70, 50, 30, A), width=max(2, int(4 * s))); d.polygon(box(fx, -280, fx + 26, -200), fill=((250, 250, 250) if j % 2 else (30, 30, 30)) + (A,))
     d.line([P(-260, 54), P(280, 54)], fill=(230, 240, 240, int(150 * a)), width=max(2, int(6 * s)))
     im.alpha_composite(lay)
 
@@ -283,7 +299,8 @@ def trireme(im, x, y, L, t=0.0, flip=False, a=1.0, col=(150, 60, 40), sail=(236,
         for i in range(14):
             ox = -230 + i * 34; ph = math.sin(t * 4 + i * 0.3 + r_) * 16; d.line([P(ox, 10 + r_ * 14), P(ox - 30 + ph, 96 + r_ * 10)], fill=(90, 60, 40, A), width=max(2, int(4 * s)))
     d.polygon([P(-300, -40), P(-250, -10), P(260, -10), P(340, 20), P(280, 40), P(-260, 40)], fill=col + (A,))
-    d.polygon([P(-300, -40), P(-330, -110), P(-280, -30)], fill=col + (A,)); d.ellipse([P(220, -6), P(250, 16)], fill=(250, 250, 250, A)); d.ellipse([P(228, -1), P(242, 11)], fill=(20, 20, 20, A))
+    ey = P(235, 5); d.polygon([P(-300, -40), P(-330, -110), P(-280, -30)], fill=col + (A,))
+    d.ellipse((ey[0] - 15 * s, ey[1] - 11 * s, ey[0] + 15 * s, ey[1] + 11 * s), fill=(250, 250, 250, A)); d.ellipse((ey[0] - 7 * s, ey[1] - 6 * s, ey[0] + 7 * s, ey[1] + 6 * s), fill=(20, 20, 20, A))
     d.line([P(-260, 0), P(260, 0)], fill=(230, 190, 90, A), width=max(2, int(5 * s)))
     d.line([P(0, -10), P(0, -330)], fill=(80, 56, 36, A), width=max(3, int(8 * s))); d.polygon([P(-130, -320), P(130, -320), P(120, -100), P(-120, -100)], fill=sail + (A,), outline=(150, 120, 90, A))
     for j in range(4): d.line([P(-120 + j * 80, -320), P(-110 + j * 75, -100)], fill=(200, 80, 60, A), width=max(2, int(5 * s)))
