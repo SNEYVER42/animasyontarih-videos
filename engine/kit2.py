@@ -105,6 +105,12 @@ def draw_flag(d, box, kind):
         d.rectangle(box, fill=(210, 26, 36))
         d.rectangle((x0 + w * 0.42, y0 + h * 0.22, x0 + w * 0.58, y0 + h * 0.78), fill=(250, 250, 250))
         d.rectangle((x0 + w * 0.26, y0 + h * 0.4, x0 + w * 0.74, y0 + h * 0.6), fill=(250, 250, 250))
+    elif kind == "pl":
+        d.rectangle((x0, y0, x1, y0 + h / 2), fill=(248, 248, 248))
+        d.rectangle((x0, y0 + h / 2, x1, y1), fill=(210, 26, 46))
+    elif kind == "de_w":  # Weimar Cumhuriyeti: siyah-kırmızı-altın
+        for i, c in enumerate(((20, 20, 20), (210, 26, 36), (244, 198, 34))):
+            d.rectangle((x0, y0 + h * i / 3, x1, y0 + h * (i + 1) / 3), fill=c)
     else:
         d.rectangle(box, fill=kind if isinstance(kind, tuple) else (180, 180, 180))
 
