@@ -17,8 +17,8 @@ def sc_hook(t, a, b):
     bg = K.bg((14, 24, 46), (26, 48, 82)); K.stars(bg, a=0.7, seed=91, ymax=H)
     im = Q.globe_img(G, 28 + (t - a) * 10, 22, 480, W / 2, 1020, bg)
     d = ImageDraw.Draw(im)
-    d.line([(W / 2, 540), (W / 2, 420)], fill=GOLD, width=12)
-    T.tag(im, (W / 2, 340), "TEK BİR ÇUBUĞUN GÖLGESİYLE DÜNYA", bg=EGY, size=32)
+    d.line([(W / 2, 540), (W / 2, 460)], fill=GOLD, width=12)
+    T.tag(im, (W / 2, 420), "TEK BİR ÇUBUĞUN GÖLGESİYLE DÜNYA", bg=EGY, size=32)
     return im
 
 def sc_alex(t, a, b):

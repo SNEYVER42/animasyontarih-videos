@@ -76,7 +76,7 @@ def sc_sparta(t, a, b):
     return mp(t, [(a, 23.2, 37.6, 8), (b, 23.1, 37.5, 6.5)], ex)
 
 def sc_ships(t, a, b):
-    im = T.sea_bg(90, top=(42, 114, 152), bot=(18, 62, 92), hz=860)
+    im = T.to_pil(T.sea_bg(90, top=(42, 114, 152), bot=(18, 62, 92), hz=860))
     d = ImageDraw.Draw(im)
     d.rectangle((0, 0, W, 860), fill=(156, 198, 224))
     u = ease(prog(t, a, b))
