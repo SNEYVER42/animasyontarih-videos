@@ -64,7 +64,7 @@ def sc_drift(t, a, b):
     im = T.to_pil(T.sea_bg(103, top=(22, 48, 72), bot=(12, 28, 44), hz=880))
     dx = math.sin(t * 2.2) * 90
     Q.warship(im, 540 + dx, 1140, 240, flag_kind="nl", t=t)
-    T.year_card(im, W / 2, 520, "HAFTALARCA", "AYNI MERİDYENDE GERİ SÜRÜKLENİŞ", ease(prog(t, a + 0.1, a + 0.5)))
+    T.year_card(im, W / 2, 520, "HAFTALAR", "AYNI MERİDYENDE GERİ SÜRÜKLENİŞ", ease(prog(t, a + 0.1, a + 0.5)))
     return im
 
 def sc_panama(t, a, b):
