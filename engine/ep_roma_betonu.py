@@ -73,7 +73,7 @@ def sc_heal(t, a, b):
 
 def sc_self(t, a, b):
     im = K.bg((26, 36, 48), (18, 26, 36)); d = ImageDraw.Draw(im)
-    T.year_card(im, W / 2, 620, "KENDİNİ ONARMA", "SUYLA TETİKLENEN KİREÇ TEPKİMESİ", ease(prog(t, a + 0.1, a + 0.5)))
+    T.year_card(im, W / 2, 620, "ONARIM", "KENDİNİ ONARAN ROMA BETONU", ease(prog(t, a + 0.1, a + 0.5)))
     T.tag(im, (W / 2, 980), "BAZI ROMA BETONLARINDA DOĞRULANDI", bg=(42, 138, 92), size=32)
     return im
 
