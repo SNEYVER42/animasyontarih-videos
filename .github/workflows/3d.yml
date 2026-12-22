@@ -1,0 +1,41 @@
+# 3D sahne: 3d/<ad>.json -> clips3d/<ad>.mp4 (kareler paralel işlere bölünür)
+name: 3d
+on:
+  workflow_dispatch:
+    inputs:
+      job: {description: '3d/<ad>.json', required: true}
+concurrency: 3d-${{ inputs.job }}
+permissions: {contents: write}
+env: {JOB: '${{ inputs.job }}'}
+jobs:
+  kare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy: {matrix: {p: [0, 1, 2, 3, 4, 5]}}
+    steps:
+      - uses: actions/checkout@v4
+        with: {filter: 'blob:none', sparse-checkout: "engine3d\n3d\nengine/fonts", sparse-checkout-cone-mode: false}
+      - run: |
+          pip install -q playwright opencv-python-headless numpy
+          cd engine3d && npm i --silent && cp ../engine/fonts/FiraSans-Bold.ttf sans.ttf && cp ../engine/fonts/CrimsonText-Bold.ttf serif.ttf
+          S=$(python3 -c "import json;print(json.load(open('../$JOB'))['sayfa'])")
+          if [ "$S" = harita.html ]; then python3 dem.py "../$JOB"; else python3 sahi_hmap.py; fi
+          read A B < <(python3 -c "import json;n=round(json.load(open('../$JOB'))['sure']*30);p=${{ matrix.p }};print(n*p//6,n*(p+1)//6)")
+          python3 film.py "$S" $A $B; test $(ls f | wc -l) = $((B-A))
+      - uses: actions/upload-artifact@v4
+        with: {name: 'kare-${{ matrix.p }}', path: engine3d/f, retention-days: 1, compression-level: 0}
+  birlestir:
+    needs: kare
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {filter: 'blob:none', sparse-checkout: "clips3d\n3d", sparse-checkout-cone-mode: false}
+      - uses: actions/download-artifact@v4
+        with: {path: f, pattern: 'kare-*', merge-multiple: true}
+      - run: |
+          which ffmpeg || (sudo apt-get update -qq && timeout 300 sudo apt-get install -y -qq ffmpeg)
+          AD=$(basename "$JOB" .json); mkdir -p clips3d; ls f | wc -l
+          ffmpeg -v error -y -framerate 30 -i f/%04d.jpg -c:v libx264 -crf 16 -pix_fmt yuv420p "clips3d/$AD.mp4"; ffprobe -v error -show_entries stream=width,height,nb_frames -of csv=p=0 "clips3d/$AD.mp4"
+          git config user.name github-actions; git config user.email actions@github.com
+          git add clips3d; git diff --cached --quiet || git commit -qm "3d: clips3d/$AD.mp4 [skip ci]"
+          for i in 1 2 3 4 5; do git pull -q --rebase && git push -q && exit 0; sleep $((i*4)); done; exit 1

@@ -1,0 +1,6 @@
+engine3d/node_modules
+engine3d/f
+engine3d/*.bin
+engine3d/meta.json
+engine3d/*.ttf
+engine3d/package-lock.json

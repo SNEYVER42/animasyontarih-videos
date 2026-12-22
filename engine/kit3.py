@@ -787,3 +787,22 @@ def teaglass(c, x, y, s, t):
     ell(c, x, y, 120 * s, 26 * s); fs(c, (244, 238, 226)); ell(c, x, y - 4 * s, 78 * s, 15 * s); fs(c, (200, 60, 60), lw=2)
     p = [(x - 46 * s, y - 170 * s), (x - 34 * s, y - 100 * s), (x - 52 * s, y - 40 * s), (x - 30 * s, y - 6 * s), (x + 30 * s, y - 6 * s), (x + 52 * s, y - 40 * s), (x + 34 * s, y - 100 * s), (x + 46 * s, y - 170 * s)]
     smooth(c, p); c.set_source(shade((190, 66, 26), x - 60 * s, x + 60 * s)); c.fill_preserve(); setc(c, (255, 244, 230), .9); c.set_line_width(5 * s); c.stroke(); ell(c, x, y - 166 * s, 44 * s, 10 * s); setc(c, (226, 120, 60)); c.fill(); smoke(c, x, y - 180 * s, t + 5, 0, .4 * s, (255, 255, 255), a=.35, drift=30)
+
+# ---------------- 3D klip (clips3d/<ad>.mp4, .github/workflows/3d.yml) ----------------
+_CAP = {}
+def clip(ad, bas=0.0, tag=None, tc=RED, card=None, cy=520):
+    """Hazır 3D klibi bölüm sahnesi yapar: cuts=[(0, clip("malazgirt_deneme"))]. bas = klibin kaçıncı saniyesinden."""
+    import os
+    yol = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "clips3d", ad + ".mp4")
+    def f(t, a, b):
+        if ad not in _CAP:
+            c = cv2.VideoCapture(yol); assert c.isOpened(), yol; _CAP[ad] = [c, -1, None, int(c.get(7))]
+        q = _CAP[ad]; n = min(q[3] - 1, max(0, round((bas + t - a) * 30)))
+        if n != q[1]:
+            if n != q[1] + 1: q[0].set(cv2.CAP_PROP_POS_FRAMES, n)
+            q[2] = cv2.cvtColor(q[0].read()[1], cv2.COLOR_BGR2RGB); q[1] = n
+        im = Image.fromarray(q[2]).convert("RGBA"); e = ease(prog(t - a, .1, .5))
+        if card: T.year_card(im, W / 2, cy, card[0], card[1], e)
+        if tag: T.tag(im, (W / 2, 400 if not card else cy + 210), tag, bg=tc, size=36, a=e)
+        return im
+    return f

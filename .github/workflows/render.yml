@@ -21,6 +21,7 @@ jobs:
             engine
             render
             aud
+            clips3d
           sparse-checkout-cone-mode: false
       - name: Kurulum
         run: |
