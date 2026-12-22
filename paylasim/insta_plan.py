@@ -44,7 +44,7 @@ print("kanallar:", CHS)
 def posts(ch):
     out, after = [], None
     while True:
-        d = gql('query($o:OrganizationId!,$c:[ChannelId!],$a:String){posts(input:{organizationId:$o,filter:{channelIds:$c,status:[scheduled,sent,draft,error]},sort:[{field:dueAt,direction:asc}]},first:100,after:$a){edges{node{id status dueAt assets{source}}}pageInfo{endCursor hasNextPage}}}',
+        d = gql('query($o:OrganizationId!,$c:[ChannelId!],$a:String){posts(input:{organizationId:$o,filter:{channelIds:$c,status:[scheduled,sent,draft,error]},sort:[{field:dueAt,direction:asc}]},first:100,after:$a){edges{node{id status dueAt text assets{source}}}pageInfo{endCursor hasNextPage}}}',
                 {"o": ORG, "c": [ch], "a": after})["posts"]
         out += [e["node"] for e in d["edges"]]
         if not d["pageInfo"]["hasNextPage"]: return out
@@ -75,7 +75,7 @@ if MODE == "degistir":
             if len(p) != 1 or "planlı" not in re_[0][COLS[svc]] or (yeni != eski and ry[0][COLS[svc]] != "sırada"): sys.exit(f"degistir: {svc} icin tek planli gonderi bulunamadi ({len(p)})")
             is_.append((svc, p[0]))
         for svc, p in is_:
-            gql('mutation($i:EditPostInput!){editPost(input:$i){__typename}}', {"i": {"id": p["id"], "schedulingType": "automatic", "mode": "customScheduled", "dueAt": p["dueAt"], "text": METIN[yeni], "assets": [VID(yeni)], "metadata": META[svc]}})
+            gql('mutation($i:EditPostInput!){editPost(input:$i){__typename}}', {"i": {"id": p["id"], "schedulingType": "automatic", "mode": "customScheduled", "dueAt": p["dueAt"], "text": METIN[yeni] if yeni != eski else p["text"], "assets": [VID(yeni)], "metadata": META[svc]}})
             if yeni != eski: ry[0][COLS[svc]], re_[0][COLS[svc]] = re_[0][COLS[svc]], "sırada"
             print("degisti:", svc, p["dueAt"], eski, "->", yeni)
         for svc, _ in is_:  # dogrula
