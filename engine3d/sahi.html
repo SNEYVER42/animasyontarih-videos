@@ -3,6 +3,7 @@
 <script type=module>
 import * as T from 'three';
 const W=1080,H=1920,N=720,R=2700,o=document.getElementById('o');o.width=W;o.height=H;const g2=o.getContext('2d');
+const J=await(await fetch('meta.json')).json();
 const V=(x,y,z)=>new T.Vector3(x,y,z),cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),ss=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x)};
 let sd=7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
 const ren=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});ren.setSize(W,H);ren.toneMapping=T.ACESFilmicToneMapping;ren.toneMappingExposure=1.12;ren.shadowMap.enabled=true;ren.shadowMap.type=T.PCFSoftShadowMap;
@@ -93,15 +94,15 @@ const pf=(n,i,o_)=>cv(128,128,c=>{for(let k=0;k<n;k++){const r=18+rnd()*28,a=rnd
 const smt=pf(26,'rgba(255,255,255,.14)','rgba(255,255,255,0)'),glt=pf(1,'rgba(255,255,255,1)','rgba(255,255,255,0)'),glw=cv(128,128,c=>{const g=c.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,'#fff');g.addColorStop(.25,'rgba(255,220,140,.8)');g.addColorStop(1,'rgba(255,140,40,0)');c.fillStyle=g;c.fillRect(0,0,128,128)});
 const spr=(t,c,b)=>{const s=new T.Sprite(new T.SpriteMaterial({map:t,color:c,transparent:true,depthWrite:false,blending:b?T.AdditiveBlending:T.NormalBlending}));s.visible=false;sc.add(s);return s};
 B.updateMatrixWorld(true);const muz=GUN.localToWorld(V(5.2,0,0)),ax=GUN.localToWorld(V(6.2,0,0)).sub(muz).normalize();
-const FT=5.0,HT=8.1,tgt=loc(106,-13);const ball=add(sc,new T.SphereGeometry(.62,28,20),sto);
+const FT=5.0,HT=8.1,tgt=(()=>{const v=loc(118,-6);return v.add(V(Math.cos(HD)*1.5*HT-1.5,2.6,-Math.sin(HD)*1.5*HT))})();const ball=add(sc,new T.SphereGeometry(.62,28,20),sto);
 const bp=t=>{const u=cl((t-FT)/(HT-FT));return muz.clone().lerp(tgt,u).add(V(0,17*4*u*(1-u)*.5*(1)+muz.y*0,0))};
-const SM=[...Array(46)].map((_,i)=>({s:spr(smt,i%3?0xe9dfd0:0xcbbfae),a:rnd()*6.28,r:rnd(),v:.35+rnd(),d:rnd()*.25})),FL=[spr(glw,0xffe2a0,1),spr(glw,0xffa040,1)],SP=[...Array(90)].map((_,i)=>({s:spr(i%4?glt:smt,0xf2fbff),a:rnd()*6.28,r:rnd(),v:.45+rnd()*.75})),TR=[...Array(26)].map(()=>spr(smt,0xf4ece0));
+const SM=[...Array(46)].map((_,i)=>({s:spr(smt,i%3?0xe9dfd0:0xcbbfae),a:rnd()*6.28,r:rnd(),v:.35+rnd(),d:rnd()*.25})),FL=[spr(glw,0xffe2a0,1),spr(glw,0xffa040,1)],SP=[...Array(90)].map((_,i)=>({s:spr(i%4?glt:smt,i%4==1?0x5a3820:i%4==2?0xffa850:i%4==3?0x8a6040:0xd8d0c4),a:rnd()*6.28,r:rnd(),v:.45+rnd()*.75})),TR=[...Array(26)].map(()=>spr(smt,0xf4ece0));
 const FLr=new T.PointLight(0xffb050,0,80,1.6);FLr.position.copy(muz).add(ax);sc.add(FLr);
 function fx(t){const q=t-FT;for(const p of SM){const u=(q-p.d*.4)/6;p.s.visible=u>0&&u<1;if(!p.s.visible)continue;const e=1-Math.pow(1-cl(u*1.7),4),D=3+15*p.r*p.v,R_=1.2+5.5*p.r;p.s.position.copy(muz).addScaledVector(ax,D*e).add(V(R_*Math.cos(p.a)*e*Math.sin(ax.x),R_*Math.sin(p.a)*e*.7+u*4,R_*Math.cos(p.a)*e));p.s.scale.setScalar(2+10*e*(.6+.6*p.r)+u*5);p.s.material.opacity=.9*Math.pow(1-u,1.6);p.s.material.rotation=p.a+u}
 const f=q>0&&q<.3?1-q/.3:0;FL.forEach((s,i)=>{s.visible=f>0;s.position.copy(muz).addScaledVector(ax,1.2+i*2);s.scale.setScalar((i?16:9)*(.6+f*.6));s.material.opacity=f});FLr.intensity=f*2200;
 GUN.position.x=9-(q>0?.9*Math.exp(-q*2.2)*Math.min(1,q*14):0);
 ball.visible=t>=FT&&t<HT;ball.position.copy(bp(t));ball.rotation.set(t*3,t*2,0);TR.forEach((s,i)=>{const w=t-.02-i*.03;s.visible=ball.visible&&w>FT+.05;if(!s.visible)return;s.position.copy(bp(w));s.scale.setScalar(.7+i*.07);s.material.opacity=.3*(1-i/26)});
-const h=t-HT;for(const p of SP){const u=h/2.4;p.s.visible=u>0&&u<1;if(!p.s.visible)continue;const y=15*p.v*u*2.1-19*u*u*(.6+p.v*.4)*1.05;p.s.visible=y>-.5;const r=(1+5*p.r)*(.3+1.5*u);p.s.position.set(tgt.x+r*Math.cos(p.a),Math.max(.2,y*(1-p.r*.35)),tgt.z+r*Math.sin(p.a));p.s.scale.set(1.1+2.3*u,1.6+3*(1-u),1);p.s.material.opacity=.85*(1-u*u)}}
+const h=t-HT;for(const p of SP){const u=h/2.4;p.s.visible=u>0&&u<1;if(!p.s.visible)continue;const y=15*p.v*u*2.1-19*u*u*(.6+p.v*.4)*1.05;p.s.visible=y>-.5;const r=(1+5*p.r)*(.3+1.5*u);p.s.position.set(tgt.x+r*Math.cos(p.a),Math.max(.2,y*(1-p.r*.35)),tgt.z+r*Math.sin(p.a));p.s.scale.setScalar(.5+1.1*(1-u)+(p.v>1?2.5*u:0));p.s.material.opacity=.85*(1-u*u)}}
 // kamera: [t, konum, hedef, fov]
 const gl=(x,y,z)=>B.localToWorld(V(x,y,z));const CI=GUN.localToWorld(V(-1.6,0,0)),CI2=GUN.localToWorld(V(3.4,0,0)),far=GUN.localToWorld(V(110,-10,0));
 const s0=t=>{const u=ships[0].userData;return V(u.x+Math.cos(-HD)*0,0,u.z)};
@@ -123,7 +124,7 @@ for(const[m,p,w]of flags){const a=m.geometry.attributes.position;for(let i=0;i<a
 cu(t);fx(t);ren.render(sc,cam);g2.globalAlpha=1;g2.drawImage(ren.domElement,0,0);
 const r=ss(15.2,17.4,t);if(r>0){const n=Math.floor(r*120);g2.save();g2.lineCap=g2.lineJoin='round';for(const[w,c]of[[20,'rgba(20,14,10,.45)'],[12,'#f4ead2'],[7,'#e0862a']]){g2.lineWidth=w;g2.strokeStyle=c;g2.beginPath();for(let i=0;i<=n;i++){const v=RT[i].clone().project(cam);g2.lineTo((v.x+1)/2*W,(1-v.y)/2*H)}g2.stroke()}g2.restore()}
 const L=ss(14.6,15.2,t);lab('GELİBOLU',A.clone().add(V(-290,40,120)),L,'#6b5a2a');lab('ANADOLU',A.clone().add(V(400,40,-150)),L,'#6b5a2a');lab('ŞAHİ TOPU',gl(6,GY,0),ss(15,15.5,t),'#b3242e',-96);lab('İNGİLİZ FİLOSU',A.clone().add(V(150,5,120)),ss(17,17.4,t),'#2b4c9a',84);
-let v=g2.createLinearGradient(0,0,0,420);v.addColorStop(0,'rgba(15,10,12,.62)');v.addColorStop(1,'rgba(15,10,12,0)');g2.fillStyle=v;g2.fillRect(0,0,W,420);v=g2.createLinearGradient(0,1350,0,H);v.addColorStop(0,'rgba(15,10,12,0)');v.addColorStop(1,'rgba(15,10,12,.6)');g2.fillStyle=v;g2.fillRect(0,1350,W,570);
+if(J.yazi===false)return o.toDataURL('image/jpeg',.94);let v=g2.createLinearGradient(0,0,0,420);v.addColorStop(0,'rgba(15,10,12,.62)');v.addColorStop(1,'rgba(15,10,12,0)');g2.fillStyle=v;g2.fillRect(0,0,W,420);v=g2.createLinearGradient(0,1350,0,H);v.addColorStop(0,'rgba(15,10,12,0)');v.addColorStop(1,'rgba(15,10,12,.6)');g2.fillStyle=v;g2.fillRect(0,1350,W,570);
 let a=io(t,.3,1.9);tx('1807',W/2,1500,130,'S',a,'#ffe3a0');tx('ÇANAKKALE BOĞAZI',W/2,1606,46,'F',a);a=io(t,2.3,4.8);tx('Bu top 340 yaşında',W/2,1540,72,'S',a,'#ffe3a0');tx('1464 · Fatih dönemi · 17 ton',W/2,1626,44,'F',a);a=io(t,5.5,7.9);tx('Dev taş gülle',W/2,1560,72,'S',a,'#ffe3a0');a=io(t,8.9,12.3);tx('Hedef: İngiliz filosu',W/2,1560,72,'S',a,'#ffe3a0');a=ss(15.6,16.2,t);tx('ŞAHİ TOPU',W/2,240,120,'S',a,'#ffe3a0');tx('1464’te döküldü, 1807’de ateş etti',W/2,336,42,'F',a);
 const w=ss(FT,FT+.03,t)*(1-ss(FT+.03,FT+.28,t));if(w>0){g2.fillStyle=`rgba(255,240,205,${w*.75})`;g2.fillRect(0,0,W,H)}if(t<.35){g2.fillStyle=`rgba(0,0,0,${1-t/.35})`;g2.fillRect(0,0,W,H)}return o.toDataURL('image/jpeg',.94)};
 window.ready=1;

@@ -19,7 +19,7 @@ jobs:
           pip install -q playwright opencv-python-headless numpy
           cd engine3d && npm i --silent && cp ../engine/fonts/FiraSans-Bold.ttf sans.ttf && cp ../engine/fonts/CrimsonText-Bold.ttf serif.ttf
           S=$(python3 -c "import json;print(json.load(open('../$JOB'))['sayfa'])")
-          if [ "$S" = harita.html ]; then python3 dem.py "../$JOB"; else python3 sahi_hmap.py; fi
+          if [ "$S" = harita.html ]; then python3 dem.py "../$JOB"; elif [ "$S" = sahne.html ]; then cp "../$JOB" meta.json; else cp "../$JOB" meta.json; python3 sahi_hmap.py; fi
           read A B < <(python3 -c "import json;n=round(json.load(open('../$JOB'))['sure']*30);p=${{ matrix.p }};print(n*p//6,n*(p+1)//6)")
           python3 film.py "$S" $A $B; test $(ls f | wc -l) = $((B-A))
       - uses: actions/upload-artifact@v4
