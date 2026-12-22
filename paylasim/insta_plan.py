@@ -1,6 +1,6 @@
 """@animasyontarih: Buffer <-> plan.csv esitle, kanali 10 planliya tamamla (gunde 1: 17-22).
 MODE=probe: sema + org/kanal listesi yazdirir. MODE=dry: yapacagini yazar. MODE=live: planlar.
-MODE=degistir + DEGIS="eski.mp4>yeni.mp4[,eski2>yeni2]": eski videonun planli gonderisini ayni saatte yeni videoya cevirir; eski "sırada"ya doner.
+MODE=degistir + DEGIS="eski.mp4>yeni.mp4[,eski2>yeni2]": eski videonun planli gonderisini ayni saatte yeni videoya cevirir; eski "sırada"ya doner. Ayni ad iki tarafta (x.mp4>x.mp4): video dosyasi yenilendi, Buffer yeniden alsin.
 Buffer GraphQL semasi dogrulanmadi: ilk calistirmada probe/dry bak.
 Org id: BUFFER_ORG verilmezse token'in hesabindan bulunur (tek org olmali). Kanallar: instagram + tiktok (servise gore).
 Tum gonderilerde AI etiketi acik (isAiGenerated)."""
@@ -70,12 +70,14 @@ if MODE == "degistir":
         if len(re_) != 1 or len(ry) != 1 or yeni not in FINAL or yeni not in METIN: sys.exit("degistir: video plan.csv/final/metin.json icinde yok")
         is_ = []
         for svc, CH in CHS.items():
+            if svc in ELLE: continue
             p = [p for p in posts(CH) if p["status"] == "scheduled" and any((a.get("source") or "").rsplit("/", 1)[-1] == eski for a in p.get("assets") or [])]
-            if len(p) != 1 or "planlı" not in re_[0][COLS[svc]] or ry[0][COLS[svc]] != "sırada": sys.exit(f"degistir: {svc} icin tek planli gonderi bulunamadi ({len(p)})")
+            if len(p) != 1 or "planlı" not in re_[0][COLS[svc]] or (yeni != eski and ry[0][COLS[svc]] != "sırada"): sys.exit(f"degistir: {svc} icin tek planli gonderi bulunamadi ({len(p)})")
             is_.append((svc, p[0]))
         for svc, p in is_:
             gql('mutation($i:EditPostInput!){editPost(input:$i){__typename}}', {"i": {"id": p["id"], "schedulingType": "automatic", "mode": "customScheduled", "dueAt": p["dueAt"], "text": METIN[yeni], "assets": [VID(yeni)], "metadata": META[svc]}})
-            ry[0][COLS[svc]], re_[0][COLS[svc]] = re_[0][COLS[svc]], "sırada"; print("degisti:", svc, p["dueAt"], eski, "->", yeni)
+            if yeni != eski: ry[0][COLS[svc]], re_[0][COLS[svc]] = re_[0][COLS[svc]], "sırada"
+            print("degisti:", svc, p["dueAt"], eski, "->", yeni)
         for svc, _ in is_:  # dogrula
             assert any((a.get("source") or "").endswith(yeni) for p in posts(CHS[svc]) if p["status"] == "scheduled" for a in p.get("assets") or []), svc
     CHS = {}
