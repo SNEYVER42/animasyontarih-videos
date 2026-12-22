@@ -1,6 +1,6 @@
 """@animasyontarih: Buffer <-> plan.csv esitle, kanali 10 planliya tamamla (gunde 1: 17-22).
 MODE=probe: sema + org/kanal listesi yazdirir. MODE=dry: yapacagini yazar. MODE=live: planlar.
-MODE=degistir + DEGIS="eski.mp4>yeni.mp4": eski videonun planli gonderisini ayni saatte yeni videoya cevirir; eski "sırada"ya doner.
+MODE=degistir + DEGIS="eski.mp4>yeni.mp4[,eski2>yeni2]": eski videonun planli gonderisini ayni saatte yeni videoya cevirir; eski "sırada"ya doner.
 Buffer GraphQL semasi dogrulanmadi: ilk calistirmada probe/dry bak.
 Org id: BUFFER_ORG verilmezse token'in hesabindan bulunur (tek org olmali). Kanallar: instagram + tiktok (servise gore).
 Tum gonderilerde AI etiketi acik (isAiGenerated)."""
@@ -64,18 +64,19 @@ VID = lambda ad: {"video": {"url": RAW + ad, "metadata": {"thumbnailOffset": 700
 META = {"instagram": {"instagram": {"type": "reel", "shouldShareToFeed": True, "isAiGenerated": True}},
         "tiktok": {"tiktok": {"isAiGenerated": True}}}
 if MODE == "degistir":
-    eski, yeni = os.environ["DEGIS"].split(">"); re_, ry = ([r for r in body if r[1] == x] for x in (eski, yeni))
-    if len(re_) != 1 or len(ry) != 1 or yeni not in FINAL or yeni not in METIN: sys.exit("degistir: video plan.csv/final/metin.json icinde yok")
-    is_ = []
-    for svc, CH in CHS.items():
-        p = [p for p in posts(CH) if p["status"] == "scheduled" and any((a.get("source") or "").rsplit("/", 1)[-1] == eski for a in p.get("assets") or [])]
-        if len(p) != 1 or "planlı" not in re_[0][COLS[svc]] or ry[0][COLS[svc]] != "sırada": sys.exit(f"degistir: {svc} icin tek planli gonderi bulunamadi ({len(p)})")
-        is_.append((svc, p[0]))
-    for svc, p in is_:
-        gql('mutation($i:EditPostInput!){editPost(input:$i){__typename}}', {"i": {"id": p["id"], "schedulingType": "automatic", "mode": "customScheduled", "dueAt": p["dueAt"], "text": METIN[yeni], "assets": [VID(yeni)], "metadata": META[svc]}})
-        ry[0][COLS[svc]], re_[0][COLS[svc]] = re_[0][COLS[svc]], "sırada"; print("degisti:", svc, p["dueAt"], eski, "->", yeni)
-    for svc, _ in is_:  # dogrula
-        assert any((a.get("source") or "").endswith(yeni) for p in posts(CHS[svc]) if p["status"] == "scheduled" for a in p.get("assets") or []), svc
+    for cift in os.environ["DEGIS"].split(","):
+        eski, yeni = cift.split(">"); re_, ry = ([r for r in body if r[1] == x] for x in (eski, yeni))
+        if len(re_) != 1 or len(ry) != 1 or yeni not in FINAL or yeni not in METIN: sys.exit("degistir: video plan.csv/final/metin.json icinde yok")
+        is_ = []
+        for svc, CH in CHS.items():
+            p = [p for p in posts(CH) if p["status"] == "scheduled" and any((a.get("source") or "").rsplit("/", 1)[-1] == eski for a in p.get("assets") or [])]
+            if len(p) != 1 or "planlı" not in re_[0][COLS[svc]] or ry[0][COLS[svc]] != "sırada": sys.exit(f"degistir: {svc} icin tek planli gonderi bulunamadi ({len(p)})")
+            is_.append((svc, p[0]))
+        for svc, p in is_:
+            gql('mutation($i:EditPostInput!){editPost(input:$i){__typename}}', {"i": {"id": p["id"], "schedulingType": "automatic", "mode": "customScheduled", "dueAt": p["dueAt"], "text": METIN[yeni], "assets": [VID(yeni)], "metadata": META[svc]}})
+            ry[0][COLS[svc]], re_[0][COLS[svc]] = re_[0][COLS[svc]], "sırada"; print("degisti:", svc, p["dueAt"], eski, "->", yeni)
+        for svc, _ in is_:  # dogrula
+            assert any((a.get("source") or "").endswith(yeni) for p in posts(CHS[svc]) if p["status"] == "scheduled" for a in p.get("assets") or []), svc
     CHS = {}
 for svc, CH in CHS.items():
     COL = COLS[svc]
