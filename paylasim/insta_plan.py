@@ -54,6 +54,7 @@ rows = list(csv.reader(raw.splitlines()))
 if "tiktok" not in rows[0]: rows[0].append("tiktok")
 hdr, body = rows[0], [r for r in rows[1:] if len(r) > 1]
 for r in body: r += ["sırada"] * (len(hdr) - len(r))  # yeni sutun: sırada
+METIN = json.load(open("paylasim/metin.json", encoding="utf-8"))  # video başına açıklama + etiket
 now = datetime.now(TR); sent_n = new = 0; hata = []
 def fmt(dt): return f"{dt.day} {AYLAR[dt.month-1]} {dt:%H:%M} planlı"
 META = {"instagram": {"instagram": {"type": "reel", "shouldShareToFeed": True, "isAiGenerated": True}},
@@ -84,8 +85,8 @@ for svc, CH in CHS.items():
                 if due > now + timedelta(minutes=15) and all(abs((due - s).total_seconds()) > 1800 for s in sched): break
             else: continue
             r = stock.pop(0)
-            text = f"{r[0]} 🗺️ Sence bu olay tarihi nasıl değiştirdi? Yorumlara yaz 👇\n\n#tarih #animasyon #keşfet #reels"
-            print(f"[{MODE}] {svc} {r[1]} -> {due:%Y-%m-%d %H:%M}")
+            text = METIN.get(r[1]) or f"{r[0]}\n\n#tarih #tarihvideoları #animasyontarih"
+            print(f"[{MODE}] {svc} {r[1]} -> {due:%Y-%m-%d %H:%M} | {text[:90]!r}")
             if MODE == "live":
                 gql('mutation($i:CreatePostInput!){createPost(input:$i){__typename}}', {"i": {"channelId": CH, "schedulingType": "automatic", "mode": "customScheduled",
                     "dueAt": due.isoformat(), "text": text, "needsApproval": False, "assets": [{"video": {"url": RAW + r[1]}}], "metadata": META[svc]}})
