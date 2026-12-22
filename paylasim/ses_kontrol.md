@@ -1,6 +1,6 @@
 # Ses kontrolü
 
-111 ses denetlendi, 1 tanesinde dinlenecek yer var. Yalnız kelimeler denetlenir; vurgu ve ton denetlenmez. Yanlış uyarı çıkabilir, karar kulakla verilir.
+112 ses denetlendi, 1 tanesinde dinlenecek yer var. Yalnız kelimeler denetlenir; vurgu ve ton denetlenmez. Yanlış uyarı çıkabilir, karar kulakla verilir.
 
 ## Dinle
 
