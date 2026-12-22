@@ -25,7 +25,7 @@ jobs:
       - name: Kurulum
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
-          pip install -q opencv-python-headless pillow numpy
+          sudo apt-get install -y -qq libcairo2 && pip install -q opencv-python-headless pillow numpy cairocffi
       - name: Render
         run: |
           if [ -n "${{ github.event.inputs.job }}" ]; then JOBS="${{ github.event.inputs.job }}";

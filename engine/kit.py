@@ -21,7 +21,9 @@ class Ep:
                 self.S.append((st, w["end"])); st = None
         if st is not None: self.S.append((st, self.words[-1]["end"]))
         self.DUR = round(self.words[-1]["end"] + 0.9, 2)
-    def s(self, i): return self.S[i][0]
+    def s(self, i):  # kesirli i: cümlenin içindeki en yakın kelime başı (örn. 3.5)
+        if i == int(i): return self.S[int(i)][0]
+        a, b = self.S[int(i)]; x = a + (i - int(i)) * (b - a); return min((w["start"] for w in self.words), key=lambda s: abs(s - x))
     def e(self, i): return self.S[i][1]
     def at(self, frag, after=0.0):
         """frag ile başlayan ilk kelimenin başlangıcı (after'dan sonra)."""
