@@ -1,0 +1,19 @@
+name: kare-deneme
+on: {push: {branches: [harita-kare]}}
+permissions: {contents: write}
+concurrency: kare-deneme
+jobs:
+  kare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: {filter: 'blob:none', sparse-checkout: "engine3d\n3d\nengine/fonts", sparse-checkout-cone-mode: false}
+      - run: |
+          pip install -q playwright opencv-python-headless numpy
+          cd engine3d && npm i --silent && cp ../engine/fonts/FiraSans-Bold.ttf sans.ttf && cp ../engine/fonts/CrimsonText-Bold.ttf serif.ttf; mkdir -p ../deneme
+          for n in alemdar tulon irlanda muavenet sahi halifax tambora endurance kanije prut cem devrim orhun wojtek sarl attila; do
+            python3 dem.py ../3d/${n}_h.json | tee ../deneme/$n.txt; T=$(python3 -c "import json;s=json.load(open('../3d/${n}_h.json'))['sure'];print(','.join(str(round(s*k,2)) for k in (.12,.35,.6,.95)))")
+            python3 film.py harita.html still $T; python3 -c "import cv2,numpy as np;cv2.imwrite('../deneme/$n.jpg',np.hstack([cv2.resize(cv2.imread(f'f/s{i}.jpg'),(720,1280),interpolation=cv2.INTER_AREA) for i in range(4)]),[1,86])"
+          done
+          cd .. && git config user.name github-actions && git config user.email actions@github.com && git add -f --sparse deneme && git commit -qm "deneme kareleri [skip ci]" && git push -q
