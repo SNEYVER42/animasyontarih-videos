@@ -3,8 +3,9 @@ on:
   schedule: [{cron: '0 20 * * *'}]   # her gun 23:00 Istanbul
   workflow_dispatch:
     inputs:
-      mode: {description: 'probe | dry | live', default: 'dry'}
+      mode: {description: 'probe | dry | live | degistir', default: 'dry'}
       types: {description: 'probe: GraphQL tip adlari (bosluklu)', default: ''}
+      degis: {description: 'degistir: eski.mp4>yeni.mp4', default: ''}
 permissions:
   contents: write
 concurrency: insta-plan
@@ -22,6 +23,7 @@ jobs:
         env:
           BUFFER_TOKEN_ANIM: ${{ secrets.ANIMASYON_BUFFER }}
           MODE: ${{ github.event.inputs.mode || 'live' }}
+          DEGIS: ${{ github.event.inputs.degis }}
           PROBE_TYPES: ${{ github.event.inputs.types }}
       - name: Commit
         run: |

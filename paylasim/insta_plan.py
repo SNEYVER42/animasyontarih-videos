@@ -1,5 +1,6 @@
 """@animasyontarih: Buffer <-> plan.csv esitle, kanali 10 planliya tamamla (gunde 1: 17-22).
 MODE=probe: sema + org/kanal listesi yazdirir. MODE=dry: yapacagini yazar. MODE=live: planlar.
+MODE=degistir + DEGIS="eski.mp4>yeni.mp4": eski videonun planli gonderisini ayni saatte yeni videoya cevirir; eski "sırada"ya doner.
 Buffer GraphQL semasi dogrulanmadi: ilk calistirmada probe/dry bak.
 Org id: BUFFER_ORG verilmezse token'in hesabindan bulunur (tek org olmali). Kanallar: instagram + tiktok (servise gore).
 Tum gonderilerde AI etiketi acik (isAiGenerated)."""
@@ -58,8 +59,24 @@ for r in body: r += ["sırada"] * (len(hdr) - len(r))  # yeni sutun: sırada
 METIN = json.load(open("paylasim/metin.json", encoding="utf-8"))  # video başına açıklama + etiket
 now = datetime.now(TR); sent_n = new = 0; hata = []
 def fmt(dt): return f"{dt.day} {AYLAR[dt.month-1]} {dt:%H:%M} planlı"
+# kapak: ilk saniyedeki büyük yazılı kare. shortcut: "url" alanı Buffer'da 14 Nis 2027'de kalkıyor, o tarihten önce asset id'ye geç.
+VID = lambda ad: {"video": {"url": RAW + ad, "metadata": {"thumbnailOffset": 700}}}
 META = {"instagram": {"instagram": {"type": "reel", "shouldShareToFeed": True, "isAiGenerated": True}},
         "tiktok": {"tiktok": {"isAiGenerated": True}}}
+if MODE == "degistir":
+    eski, yeni = os.environ["DEGIS"].split(">"); re_, ry = ([r for r in body if r[1] == x] for x in (eski, yeni))
+    if len(re_) != 1 or len(ry) != 1 or yeni not in FINAL or yeni not in METIN: sys.exit("degistir: video plan.csv/final/metin.json icinde yok")
+    is_ = []
+    for svc, CH in CHS.items():
+        p = [p for p in posts(CH) if p["status"] == "scheduled" and any((a.get("source") or "").rsplit("/", 1)[-1] == eski for a in p.get("assets") or [])]
+        if len(p) != 1 or "planlı" not in re_[0][COLS[svc]] or ry[0][COLS[svc]] != "sırada": sys.exit(f"degistir: {svc} icin tek planli gonderi bulunamadi ({len(p)})")
+        is_.append((svc, p[0]))
+    for svc, p in is_:
+        gql('mutation($i:EditPostInput!){editPost(input:$i){__typename}}', {"i": {"id": p["id"], "schedulingType": "automatic", "mode": "customScheduled", "dueAt": p["dueAt"], "text": METIN[yeni], "assets": [VID(yeni)], "metadata": META[svc]}})
+        ry[0][COLS[svc]], re_[0][COLS[svc]] = re_[0][COLS[svc]], "sırada"; print("degisti:", svc, p["dueAt"], eski, "->", yeni)
+    for svc, _ in is_:  # dogrula
+        assert any((a.get("source") or "").endswith(yeni) for p in posts(CHS[svc]) if p["status"] == "scheduled" for a in p.get("assets") or []), svc
+    CHS = {}
 for svc, CH in CHS.items():
     COL = COLS[svc]
     ps = posts(CH); hata += [p["id"] for p in ps if p["status"] == "error"]
@@ -90,11 +107,11 @@ for svc, CH in CHS.items():
             print(f"[{MODE}] {svc} {r[1]} -> {due:%Y-%m-%d %H:%M} | {text[:90]!r}")
             if MODE == "live":
                 gql('mutation($i:CreatePostInput!){createPost(input:$i){__typename}}', {"i": {"channelId": CH, "schedulingType": "automatic", "mode": "customScheduled",
-                    "dueAt": due.isoformat(), "text": text, "needsApproval": False, "assets": [{"video": {"url": RAW + r[1]}}], "metadata": META[svc]}})
+                    "dueAt": due.isoformat(), "text": text, "needsApproval": False, "assets": [VID(r[1])], "metadata": META[svc]}})
                 r[COL] = fmt(due)
             sched.append(due); need -= 1; new += 1
         day += timedelta(days=1)
-if MODE == "live" or sent_n:
+if MODE in ("live", "degistir") or sent_n:
     b = io.StringIO(); w = csv.writer(b, lineterminator="\n"); w.writerow(hdr); w.writerows(body)
     open("paylasim/plan.csv", "wb").write(b"\xef\xbb\xbf" + b.getvalue().encode())
 print(f"yeni={new} paylasildi={sent_n} hata={hata}")

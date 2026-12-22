@@ -317,6 +317,11 @@ def _hat(c, x, y, k, trim, hc=None):
     elif k == "straw":  # Japon hasır şapka
         poly(c, [(x - 82, y - 14), (x, y - 72), (x + 82, y - 14)]); c.set_source(shade((222, 190, 120), x - 82, x + 90)); c.fill_preserve(); setc(c, (110, 84, 40)); c.set_line_width(3); c.stroke()
         for i in range(-3, 4): c.move_to(x, y - 70); c.line_to(x + i * 24, y - 15); setc(c, (160, 126, 66), .7); c.set_line_width(2); c.stroke()
+    elif k == "fotr":  # geniş kenarlı keçe şapka
+        smooth(c, [(x - 34, y - 28), (x - 30, y - 74), (x - 8, y - 84), (x + 4, y - 78), (x + 20, y - 84), (x + 34, y - 70), (x + 36, y - 28)]); fs(c, hc or (140, 104, 66), lw=3); c.rectangle(x - 34, y - 42, 70, 12); setc(c, (60, 42, 30)); c.fill()
+        smooth(c, [(x - 74, y - 34), (x - 30, y - 34), (x + 34, y - 34), (x + 76, y - 36), (x + 60, y - 20), (x, y - 14), (x - 60, y - 18)]); fs(c, hc or (140, 104, 66), lw=3)
+    elif k == "ortu":  # kadın başörtüsü (kuşaksız)
+        smooth(c, [(x - 42, y + 74), (x - 46, y - 20), (x - 22, y - 52), (x + 14, y - 54), (x + 40, y - 28), (x + 36, y - 12), (x + 2, y - 26), (x - 26, y - 4), (x - 22, y + 40), (x - 2, y + 52), (x + 2, y + 84)]); fs(c, hc or (244, 238, 224), lw=3)
     elif k == "kefiye":
         smooth(c, [(x - 40, y + 60), (x - 44, y - 20), (x - 20, y - 50), (x + 14, y - 52), (x + 38, y - 28), (x + 34, y - 14), (x, y - 26), (x - 26, y - 6), (x - 24, y + 56)]); fs(c, hc or (244, 238, 224), lw=3); c.move_to(x - 40, y - 28); c.curve_to(x - 10, y - 44, x + 14, y - 44, x + 38, y - 28); setc(c, (30, 26, 24)); c.set_line_width(7); c.stroke()
     elif k == "hair": smooth(c, [(x - 34, y + 6), (x - 40, y - 24), (x - 20, y - 48), (x + 16, y - 50), (x + 38, y - 24), (x + 32, y - 14), (x + 10, y - 30), (x - 22, y - 16)]); fs(c, hc or (54, 38, 30), lw=2.5)

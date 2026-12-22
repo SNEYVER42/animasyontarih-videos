@@ -19,6 +19,21 @@ run("cp", silent, os.path.join(root, "narr_s", f"{name}.mp4"))
 loc = os.path.join(root, "aud", f"{name}.mp3")
 if os.path.exists(loc): run("cp", loc, "/tmp/a.mp3")
 else: run("curl", "-sfL", "-o", "/tmp/a.mp3", job["audio_url"])
+def alinti_sesi(yol, words, kat):
+    """Tırnak içindeki sözleri farklı bir karakter sesine çevirir (perde kaydırma, süre aynı)."""
+    import numpy as np
+    ff = lambda arg, veri=None: np.frombuffer(subprocess.run(["ffmpeg", "-v", "error", *arg, "-f", "s16le", "-ac", "1", "-ar", "44100", "-"], input=veri, capture_output=True, check=True).stdout, np.int16).astype(np.float32)
+    x = ff(["-i", yol]).copy(); ac = None; n = 0
+    for w in words:
+        c = sum(w["text"].count(q) for q in '"“”')
+        if ac is None and c: ac = w["start"]; c -= 1
+        if ac is not None and c:
+            i, j = max(0, int((ac - .04) * 44100)), min(len(x), int((w["end"] + .08) * 44100)); q = x[i:j]
+            y = ff(["-f", "s16le", "-ac", "1", "-ar", "44100", "-i", "-", "-af", f"asetrate={int(44100 * kat)},aresample=44100,atempo={1 / kat:.5f},highpass=f=140"], q.astype(np.int16).tobytes()); y = np.pad(y, (0, max(0, len(q) - len(y))))[:len(q)]
+            k = np.clip(np.minimum(np.arange(len(q)), len(q) - np.arange(len(q))) / 900, 0, 1); x[i:j] = q * (1 - k) + y * k; ac = None; n += 1
+    assert ac is None, "kapanmayan tırnak"
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "s16le", "-ac", "1", "-ar", "44100", "-i", "-", "-b:a", "192k", yol], input=np.clip(x, -32000, 32000).astype(np.int16).tobytes(), check=True); print("alinti:", n, flush=True)
+if job.get("alinti"): alinti_sesi("/tmp/a.mp3", json.load(open(os.path.join(root, "aud", f"{name}.json")))["words"], job["alinti"])
 res = job.get("res")
 vcodec = ["-vf", f"scale={res.replace('x', ':')}:flags=lanczos", "-c:v", "libx264", "-preset", "fast", "-crf", "18", "-pix_fmt", "yuv420p"] if res else ["-c:v", "copy"]
 final_mp4 = os.path.join(root, "final", f"{name}.mp4")
