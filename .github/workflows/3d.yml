@@ -33,9 +33,9 @@ jobs:
       - uses: actions/download-artifact@v4
         with: {path: f, pattern: 'kare-*', merge-multiple: true}
       - run: |
-          which ffmpeg || (sudo apt-get update -qq && timeout 300 sudo apt-get install -y -qq ffmpeg)
+          pip install -q imageio-ffmpeg && FF=$(python3 -c "import imageio_ffmpeg as i;print(i.get_ffmpeg_exe())")  # apt bazen 5 dk'da bitmiyor
           AD=$(basename "$JOB" .json); mkdir -p clips3d; ls f | wc -l
-          ffmpeg -v error -y -framerate 30 -i f/%04d.jpg -c:v libx264 -crf 16 -pix_fmt yuv420p "clips3d/$AD.mp4"; ffprobe -v error -show_entries stream=width,height,nb_frames -of csv=p=0 "clips3d/$AD.mp4"
+          "$FF" -v error -y -framerate 30 -i f/%04d.jpg -c:v libx264 -crf 16 -pix_fmt yuv420p "clips3d/$AD.mp4"
           git config user.name github-actions; git config user.email actions@github.com
           git add clips3d; git diff --cached --quiet || git commit -qm "3d: clips3d/$AD.mp4 [skip ci]"
           for i in 1 2 3 4 5 6 7 8 9 10 11 12; do git pull -q --rebase && git push -q && exit 0; sleep $((i*4)); done; exit 1
