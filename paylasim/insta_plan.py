@@ -26,7 +26,8 @@ def channels(o):
 
 if MODE == "probe":
     for t in (os.environ.get("PROBE_TYPES") or "Query AssetInput Mutation").split():
-        d = gql('query($n:String!){__type(name:$n){name inputFields{name type{name kind ofType{name kind ofType{name}}}} fields{name args{name type{name kind ofType{name}}}}}}', {"n": t})
+        d = gql('query($n:String!){__type(name:$n){name inputFields(includeDeprecated:true){name isDeprecated deprecationReason type{name kind ofType{name kind ofType{name}}}} fields{name args{name type{name kind ofType{name}}}}}}', {"n": t})
+        if t == "Mutation": print("MUTASYON", [f["name"] for f in d["__type"]["fields"]]); continue
         print(t, json.dumps(d["__type"], ensure_ascii=False)[:6000])
     for o in orgs(): print("ORG", o["id"], o["name"], "KANALLAR", channels(o["id"]))
     sys.exit()
