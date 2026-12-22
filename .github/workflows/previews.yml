@@ -1,5 +1,5 @@
 name: previews
-# paylasim/plan.csv'deki her satır için previews/<ad>.mp4 (540p) yoksa final/'den üretir.
+# paylasim/plan.csv'deki her satır için previews/<ad>.mp4 (540p) yoksa ya da final/ dosyası değiştiyse yeniden üretir (previews/kaynak.txt: ad + final dosyasının git kimliği).
 on:
   push:
     paths: ['final/**', 'paylasim/plan.csv']
@@ -21,12 +21,13 @@ jobs:
       - run: sudo apt-get -qq update && sudo apt-get -qq install -y ffmpeg
       - name: make previews
         run: |
-          mkdir -p previews
+          mkdir -p previews; touch previews/kaynak.txt
           tail -n +2 paylasim/plan.csv | python3 -c "import csv,sys;[print(r[1][:-4],r[1]) for r in csv.reader(sys.stdin) if len(r)>1 and r[1].endswith('.mp4')]" | while read k f; do
-            [ -f "previews/$k.mp4" ] && continue
-            url="https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/main/final/$f"
+            id=$(git rev-parse -q --verify "HEAD:final/$f") || { echo "yok: $f"; continue; }
+            [ -f "previews/$k.mp4" ] && grep -qx "$k $id" previews/kaynak.txt && continue
+            url="https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/$(git rev-parse HEAD)/final/$f"
             curl -sfL -o /tmp/in.mp4 "$url" || { echo "yok: $f"; continue; }
-            ffmpeg -nostdin -v error -y -i /tmp/in.mp4 -vf scale=540:-2 -c:v libx264 -preset veryfast -crf 30 -c:a aac -b:a 96k -movflags +faststart "previews/$k.mp4" && echo "ok: $k"
+            ffmpeg -nostdin -v error -y -i /tmp/in.mp4 -vf scale=540:-2 -c:v libx264 -preset veryfast -crf 30 -c:a aac -b:a 96k -movflags +faststart "previews/$k.mp4" && { sed -i "/^$k /d" previews/kaynak.txt; echo "$k $id" >> previews/kaynak.txt; echo "ok: $k"; }
             rm -f /tmp/in.mp4
           done
       - name: commit
