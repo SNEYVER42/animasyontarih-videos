@@ -1,3 +1,6 @@
 zum 9 karo 144
 zum 7 karo 144
-yükseklik 0.0 2823.9348 su % 29.8
+göl hücre 1173 kot 1122.0 km2 557
+göl hücre 862 kot 916.390625 km2 409
+göl hücre 601 kot 82.19921875 km2 285
+yükseklik 0.0 2823.9348 su % 30.1
