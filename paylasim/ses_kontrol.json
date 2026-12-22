@@ -8,13 +8,14 @@
     "metin": "kürekti",
     "duyulan": "craigti",
     "baglam": "rüzgar durduğunda bile ilerleyebilen kürekti",
-    "ikinci": "rüzgümeyi yenen rüzgar durduğunda bile ilerleyebilen craigti"
+    "ikinci": "rüzgür gemiyi yenen rüzgar durduğunda bile ilerleyebilen craigti",
+    "ozel": false
    }
   ]
  },
  "s48_macellan": {
   "tarih": "2026-12-22",
-  "kelime": 136,
+  "kelime": 135,
   "fark": []
  },
  "s49_zigetvar": {
@@ -25,15 +26,7 @@
  "s50_pompei": {
   "tarih": "2026-12-22",
   "kelime": 125,
-  "fark": [
-   {
-    "sn": 4.7,
-    "metin": "milattan sonra",
-    "duyulan": "m s",
-    "baglam": "o anda dondu kaldı milattan sonra yetmiş dokuz roma şehri",
-    "ikinci": "ve tam o anda dondu kaldı m s yetmiş dokuz roma şehri pompei ve züvda nın eteğindeydi"
-   }
-  ]
+  "fark": []
  },
  "s51_mohac": {
   "tarih": "2026-12-22",
@@ -48,15 +41,7 @@
  "s53_hannibal": {
   "tarih": "2026-12-22",
   "kelime": 116,
-  "fark": [
-   {
-    "sn": 4.1,
-    "metin": "milattan önce",
-    "duyulan": "m ö",
-    "baglam": "filini karlı alplerden geçirdi milattan önce iki yüz on sekiz",
-    "ikinci": "otuz yedi savaş filini karlı alplerden geçirdi m ö iki yüz on sekiz kartacalı hanibal roma yı kendi topraklarında"
-   }
-  ]
+  "fark": []
  },
  "s54_armada": {
   "tarih": "2026-12-22",
@@ -67,36 +52,15 @@
     "metin": "calais",
     "duyulan": "kale",
     "baglam": "izleyip taciz ettiler ispanyollar calais açıklarında demir attı gece",
-    "ikinci": "toplarla izleyip taciz ettiler ispanyollar kale açıklarında demir attı gece ingilizler ateşe verildi"
+    "ikinci": "toplarla izleyip taciz ettiler ispanyollar kale açıklarında demir attı gece ingilizler ateşe verildi",
+    "ozel": true
    }
   ]
  },
  "s55_kades": {
   "tarih": "2026-12-22",
   "kelime": 133,
-  "fark": [
-   {
-    "sn": 4.5,
-    "metin": "milattan önce",
-    "duyulan": "m ö",
-    "baglam": "birinin kopyası istanbulda duruyor milattan önce bin iki yüz yetmiş",
-    "ikinci": "birinin kopyası istanbulda duruyor m ö bin iki yüz yetmiş dört mısır firavunu iki ramses ile"
-   },
-   {
-    "sn": 8.3,
-    "metin": "ikinci",
-    "duyulan": "iki",
-    "baglam": "yetmiş dört mısır firavunu ikinci ramses ile hitit kralı",
-    "ikinci": "mısır firavunu iki ramses ile hitit kralı muvatalli bugünkü suriyedeki"
-   },
-   {
-    "sn": 46.3,
-    "metin": "üçüncü",
-    "duyulan": "üç",
-    "baglam": "ramses ve hitit kralı üçüncü hattuşili bir antlaşma imzaladı",
-    "ikinci": "yıllar sonra ramses ve hitit kralı üç hattuşili bir antlaşma imzaladı birbirlerine saldırın"
-   }
-  ]
+  "fark": []
  },
  "s56_cerbe": {
   "tarih": "2026-12-22",
@@ -111,15 +75,7 @@
  "s58_sur": {
   "tarih": "2026-12-22",
   "kelime": 104,
-  "fark": [
-   {
-    "sn": 3.5,
-    "metin": "milattan önce",
-    "duyulan": "m ö",
-    "baglam": "almak için denizi doldurdu milattan önce üç yüz otuz iki",
-    "ikinci": "iskender bir şehri almak için denizi doldurdu m ö üç yüz otuz iki fenike nin zengin iman şehri sur kıyısta"
-   }
-  ]
+  "fark": []
  },
  "s59_myongnyang": {
   "tarih": "2026-12-22",
@@ -144,15 +100,7 @@
  "s63_alesia": {
   "tarih": "2026-12-22",
   "kelime": 97,
-  "fark": [
-   {
-    "sn": 5.0,
-    "metin": "milattan önce",
-    "duyulan": "m ö",
-    "baglam": "iki duvarın arasına hapsetti milattan önce elli iki yılında galya",
-    "ikinci": "kendi ordusunu iki duvarın arasına hapsetti m ö elli iki yılında galya lideri versinghetorix alesya tepesinde"
-   }
-  ]
+  "fark": []
  },
  "s64_berlin": {
   "tarih": "2026-12-22",
@@ -189,18 +137,12 @@
   "kelime": 85,
   "fark": [
    {
-    "sn": 4.7,
-    "metin": "milattan önce",
-    "duyulan": "m ö",
-    "baglam": "süvari ordusuna yenildi yıl milattan önce elli üç roma komutanı",
-    "ikinci": "çölde bir süvari ordusuna yenildi yıl m ö elli üç roma komutanı krasus part topraklarını işgal etti"
-   },
-   {
-    "sn": 42.7,
+    "sn": 42.8,
     "metin": "carrhae",
     "duyulan": "karhaya",
     "baglam": "böylece romanın yenilmez lejyonları carrhae çölünde ağır bir yenilgiye",
-    "ikinci": "böylece roma nın yenilmez lejyonları karhaya çölünde ağır bir yenilgiye uğradı"
+    "ikinci": "böylece romanın yenilmez lejyonları karhaya çölünde ağır bir yenilgiye uğradı",
+    "ozel": true
    }
   ]
  },
@@ -257,15 +199,7 @@
  "s81_inka": {
   "tarih": "2026-12-22",
   "kelime": 83,
-  "fark": [
-   {
-    "sn": 6.3,
-    "metin": "qhapaq",
-    "duyulan": "kapak",
-    "baglam": "bu devasa sistemin adı qhapaq nandı yollar güney amerikanın",
-    "ikinci": "yol ağı kurdu bu devasa sistemin adı kapak nandı yollar güney amerika nın ant dağlı"
-   }
-  ]
+  "fark": []
  },
  "s82_pontdugard": {
   "tarih": "2026-12-22",
@@ -305,28 +239,12 @@
  "s89_behistun": {
   "tarih": "2026-12-22",
   "kelime": 102,
-  "fark": [
-   {
-    "sn": 20.4,
-    "metin": "akadca",
-    "duyulan": "akatça",
-    "baglam": "eski farsça elamca ve akadca olmak üzere üç dilde",
-    "ikinci": "aynı anlatı eski farsça elamca ve akatça olmak üzere üç dilde tekrarlandı kral isyan"
-   }
-  ]
+  "fark": []
  },
  "s90_maraton": {
   "tarih": "2026-12-22",
   "kelime": 108,
-  "fark": [
-   {
-    "sn": 5.1,
-    "metin": "milattan önce",
-    "duyulan": "m ö",
-    "baglam": "büyük ihtimalle hiç yaşanmadı milattan önce dört yüz doksanda pers",
-    "ikinci": "m ö dört yüz doksanda pers ordusu atina nın kuzeyindeki maraton ovası"
-   }
-  ]
+  "fark": []
  },
  "s91_eratosthenes": {
   "tarih": "2026-12-22",
@@ -336,7 +254,16 @@
  "s92_terracotta": {
   "tarih": "2026-12-22",
   "kelime": 118,
-  "fark": []
+  "fark": [
+   {
+    "sn": 18.2,
+    "metin": "şi",
+    "duyulan": "xi",
+    "baglam": "çinin ilk imparatoru çin şi huangın mezarı için yaptırılmıştı",
+    "ikinci": "bu ordu çinin ilk imparatoru çin shi huangın mezarı için yaptırılmıştı tahminlere göre",
+    "ozel": true
+   }
+  ]
  },
  "s93_antikythera": {
   "tarih": "2026-12-22",
@@ -361,15 +288,7 @@
  "s97_siete_partidas": {
   "tarih": "2026-12-22",
   "kelime": 102,
-  "fark": [
-   {
-    "sn": 6.2,
-    "metin": "üçüncü",
-    "duyulan": "üç",
-    "baglam": "avrupa siyasetine taşıdı on üçüncü yüzyılda kastilya kralı onuncu",
-    "ikinci": "roma hukukunu avrupa siyasetine taşıdı on üç yüzyılda kastilya kralı onuncu alfonso dağınık"
-   }
-  ]
+  "fark": []
  },
  "s98_kara_olum": {
   "tarih": "2026-12-22",
@@ -384,33 +303,19 @@
  "s100_gutenberg": {
   "tarih": "2026-12-22",
   "kelime": 120,
-  "fark": [
-   {
-    "sn": 4.8,
-    "metin": "beşinci",
-    "duyulan": "beş",
-    "baglam": "atölyesini mahkemede kaybetti on beşinci yüzyılın ortasında mainzlı kuyumcu",
-    "ikinci": "adam kendi atölyesini mahkemede kaybetti on beş yüzyılın ortasında mainz li kuyumcu johannes gutenberg"
-   }
-  ]
+  "fark": []
  },
  "s101_potosi": {
   "tarih": "2026-12-22",
   "kelime": 114,
   "fark": [
    {
-    "sn": 0.6,
-    "metin": "and",
-    "duyulan": "ant",
-    "baglam": "yüksek bir and tepesinde açılan maden damarı",
-    "ikinci": "yüksek bir ant tepesinde açılan maden damarı avrupadan çin e uzanan ilk fiyat dalgasını tetikledi"
-   },
-   {
     "sn": 25.3,
     "metin": "sevilla",
     "duyulan": "seviye",
     "baglam": "çıkarılan külçeler atlantiki geçip sevilla üzerinden avrupa piyasalarına aktı",
-    "ikinci": "çıkarılan külçeler atlantik i geçip seviye üzerinden avrupa piyasalarına aktı bollaşan metal"
+    "ikinci": "çıkarılan külçeler atlantiki geçip seviye üzerinden avrupa piyasalarına aktı bollaşan metal",
+    "ozel": true
    }
   ]
  },
@@ -432,15 +337,7 @@
  "s105_nantes": {
   "tarih": "2026-12-22",
   "kelime": 100,
-  "fark": [
-   {
-    "sn": 7.4,
-    "metin": "dördüncü",
-    "duyulan": "dört",
-    "baglam": "yüz seksen beşte on dördüncü louis nantes fermanını resmen",
-    "ikinci": "bin altı yüz seksen beşte on dört louis nantes fermanını resmen yürürlükten kaldırdı"
-   }
-  ]
+  "fark": []
  },
  "s106_guney_denizi": {
   "tarih": "2026-12-22",
@@ -465,15 +362,7 @@
  "s110_john_snow": {
   "tarih": "2026-12-22",
   "kelime": 109,
-  "fark": [
-   {
-    "sn": 20.5,
-    "metin": "doktor",
-    "duyulan": "dr",
-    "baglam": "yani miazmadan bulaştığına inanılıyordu doktor john snow ise asıl",
-    "ikinci": "yani miyazmadan bulaştığına inanılıyordu dr jon snow ise asıl suçlunun kirli su olduğundan şüpheleniyordu"
-   }
-  ]
+  "fark": []
  },
  "s111_carrington": {
   "tarih": "2026-12-22",
@@ -483,7 +372,16 @@
  "s112_alaska": {
   "tarih": "2026-12-22",
   "kelime": 116,
-  "fark": []
+  "fark": [
+   {
+    "sn": 9.5,
+    "metin": "amerika birleşik devletlerine",
+    "duyulan": "abdye",
+    "baglam": "altmış yedide rusya alaskayı amerika birleşik devletlerine satmaya karar verdi kırım",
+    "ikinci": "bin sekiz yüz altmış yedide rusya alaskayı abdye satmaya karar verdi kırım savaşından yorgun çıkan rusya",
+    "ozel": true
+   }
+  ]
  },
  "s113_tunguska": {
   "tarih": "2026-12-22",
@@ -508,35 +406,12 @@
  "s117_thermopylae": {
   "tarih": "2026-12-22",
   "kelime": 139,
-  "fark": [
-   {
-    "sn": 6.0,
-    "metin": "milattan önce",
-    "duyulan": "m ö",
-    "baglam": "imparatorluğu gerçekten durdurabilir miydi milattan önce dört yüz seksen yazında",
-    "ikinci": "koca bir imparatorluğu gerçekten durdurabilir miydi m ö dört yüz seksen yazında herz kralı serhas devasa ordusuyla"
-   },
-   {
-    "sn": 36.8,
-    "metin": "art",
-    "duyulan": "ard",
-    "baglam": "omuz omuza direnen savunmacılar art arda gelen pers dalgalarını",
-    "ikinci": "iki gün boyunca omuz omuza direnen savunmacılar ard arda gelen pers dalgalarını geri püskürttü ancak f e l"
-   }
-  ]
+  "fark": []
  },
  "s118_ayasofya": {
   "tarih": "2026-12-22",
   "kelime": 142,
-  "fark": [
-   {
-    "sn": 47.7,
-    "metin": "art",
-    "duyulan": "ard",
-    "baglam": "kubbe fazla basıktı ve art arda gelen depremlerin ardından",
-    "ikinci": "ancak ilk kubbe fazla basıktı ve ard arda gelen depremlerin ardından beş yüz elli sekizde kısmen çöktü"
-   }
-  ]
+  "fark": []
  },
  "s119_cebelitarik": {
   "tarih": "2026-12-22",
@@ -575,16 +450,8 @@
  },
  "s126_enigma": {
   "tarih": "2026-12-22",
-  "kelime": 125,
-  "fark": [
-   {
-    "sn": 15.7,
-    "metin": "rejewski r ycki",
-    "duyulan": "rezerski rozitski",
-    "baglam": "başlamadan önce polonyalı matematikçiler rejewski r ycki ve zygalski ilk büyük",
-    "ikinci": "ancak savaş başlamadan önce polonyalı matematikçiler rezerski rozitski ve zygalski ilk büyük yediği açtı"
-   }
-  ]
+  "kelime": 124,
+  "fark": []
  },
  "s127_nigbolu": {
   "tarih": "2026-12-22",
@@ -603,7 +470,7 @@
  },
  "s130_cezayir": {
   "tarih": "2026-12-22",
-  "kelime": 136,
+  "kelime": 133,
   "fark": []
  },
  "s131_inebahti": {
@@ -615,7 +482,8 @@
     "metin": "ali",
     "duyulan": "ayı",
     "baglam": "denizde bittiğini düşündü uluç ali reis ise gemilerinin bir",
-    "ikinci": "herkes osmanlı nın denizde bittiğini düşündü uluçay reis ise gemilerinin bir bölümünü kurtarıp istanbul a dönmüştü"
+    "ikinci": "herkes osmanlının denizde bittiğini düşündü uluçay reis ise gemilerinin bir bölümünü kurtarıp istanbula dönmüştü",
+    "ozel": true
    }
   ]
  },
@@ -662,15 +530,7 @@
  "s140_demirbas_sarl": {
   "tarih": "2026-12-22",
   "kelime": 134,
-  "fark": [
-   {
-    "sn": 8.4,
-    "metin": "ikinci",
-    "duyulan": "iki",
-    "baglam": "yedi yüz dokuzda on ikinci karl ruslara poltavada ağır",
-    "ikinci": "bin yedi yüz dokuzda on iki karl ruslara poltavada ağır yenildi yaralıydı"
-   }
-  ]
+  "fark": []
  },
  "s141_sahi_topu": {
   "tarih": "2026-12-22",
@@ -696,22 +556,15 @@
     "metin": "alpleri",
     "duyulan": "altları",
     "baglam": "ama vazgeçmedi ertesi yıl alpleri aşıp italyaya indi şehirler",
-    "ikinci": "ama vazgeçmedi ertesi yıl aitleri aşıp italya ya indi şehirler birer birer düştü"
+    "ikinci": "ama vazgeçmedi ertesi yıl aitleri aşıp italyaya indi şehirler birer birer düştü",
+    "ozel": true
    }
   ]
  },
  "s145_muavenet": {
   "tarih": "2026-12-22",
   "kelime": 138,
-  "fark": [
-   {
-    "sn": 48.9,
-    "metin": "art",
-    "duyulan": "ard",
-    "baglam": "zaman kazandı ve torpidolarını art arda ateşledi üçü de",
-    "ikinci": "muavenet zaman kazandı ve torpidolarını ard arda ateşledi üçü de isabet etti koca zırhlı"
-   }
-  ]
+  "fark": []
  },
  "s146_alemdar": {
   "tarih": "2026-12-22",
@@ -726,28 +579,12 @@
  "s148_irlanda": {
   "tarih": "2026-12-22",
   "kelime": 138,
-  "fark": [
-   {
-    "sn": 28.9,
-    "metin": "bin",
-    "duyulan": "sıfır",
-    "baglam": "anlatıya göre aslında on bin sterlin vermek istedi ama",
-    "ikinci": "yaygın bir anlatıya göre aslında on sıfır sterlin vermek istedi ama kraliçe victoria iki sıfır sterlin vermek istedi"
-   }
-  ]
+  "fark": []
  },
  "s149_berlin_duvari": {
   "tarih": "2026-12-22",
-  "kelime": 141,
-  "fark": [
-   {
-    "sn": 55.3,
-    "metin": "buçukta j ger",
-    "duyulan": "otuzda yeger",
-    "baglam": "ezilebilirdi gece on bir buçukta j ger tek başına karar verdi",
-    "ikinci": "birileri ezilebilirdi gece on bir otuzda yeger tek başına karar verdi ve kapıyı açtı insanlar ağırlardı"
-   }
-  ]
+  "kelime": 139,
+  "fark": []
  },
  "s150_petrov": {
   "tarih": "2026-12-22",
