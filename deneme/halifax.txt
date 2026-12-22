@@ -1,0 +1,5 @@
+zum 13 karo 144
+zum 11 karo 144
+deniz yolu 109 kare, karada 0
+deniz yolu 54 kare, karada 0
+yükseklik 0.0 177.4613 su % 17.2

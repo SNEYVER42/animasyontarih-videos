@@ -1,0 +1,4 @@
+zum 9 karo 100
+zum 7 karo 110
+deniz yolu 140 kare, karada 0
+yükseklik 0.0 799.9807 su % 38.4
