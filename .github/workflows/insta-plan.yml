@@ -3,7 +3,7 @@ on:
   schedule: [{cron: '0 20 * * *'}]   # her gun 23:00 Istanbul
   workflow_dispatch:
     inputs:
-      mode: {description: 'probe | dry | live | degistir', default: 'dry'}
+      mode: {description: 'probe | dry | live | degistir | kaldir', default: 'dry'}
       types: {description: 'probe: GraphQL tip adlari (bosluklu)', default: ''}
       degis: {description: 'degistir: eski.mp4>yeni.mp4', default: ''}
 permissions:

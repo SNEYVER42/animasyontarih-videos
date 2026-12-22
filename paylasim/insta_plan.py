@@ -61,6 +61,7 @@ now = datetime.now(TR); sent_n = new = 0; hata = []
 def fmt(dt): return f"{dt.day} {AYLAR[dt.month-1]} {dt:%H:%M} planlı"
 # kapak: ilk saniyedeki büyük yazılı kare. shortcut: "url" alanı Buffer'da 14 Nis 2027'de kalkıyor, o tarihten önce asset id'ye geç.
 VID = lambda ad: {"video": {"url": RAW + ad, "metadata": {"thumbnailOffset": 700}}}
+ELLE = {"tiktok"}  # bu kanallar elle paylasiliyor: otomatik gonderi eklenmez. Otomatige donmek icin bosalt: set()
 META = {"instagram": {"instagram": {"type": "reel", "shouldShareToFeed": True, "isAiGenerated": True}},
         "tiktok": {"tiktok": {"isAiGenerated": True}}}
 if MODE == "degistir":
@@ -78,6 +79,11 @@ if MODE == "degistir":
         for svc, _ in is_:  # dogrula
             assert any((a.get("source") or "").endswith(yeni) for p in posts(CHS[svc]) if p["status"] == "scheduled" for a in p.get("assets") or []), svc
     CHS = {}
+if MODE == "kaldir":  # ELLE kanallarinin planli gonderilerini Buffer'dan siler, plan.csv'de siraya dondurur
+    for svc in ELLE:
+        for p in [p for p in posts(CHS[svc]) if p["status"] == "scheduled"]:
+            gql('mutation($i:DeletePostInput!){deletePost(input:$i){__typename}}', {"i": {"id": p["id"]}}); print("silindi:", svc, p["dueAt"], [a.get("source") for a in p.get("assets") or []])
+        assert not [p for p in posts(CHS[svc]) if p["status"] == "scheduled"], svc
 for svc, CH in CHS.items():
     COL = COLS[svc]
     ps = posts(CH); hata += [p["id"] for p in ps if p["status"] == "error"]
@@ -90,9 +96,10 @@ for svc, CH in CHS.items():
             mo = AYLAR.index(m[2]) + 1; yr = now.year + (1 if mo < now.month - 6 else 0)
             p = by.get(f"{yr}-{mo:02d}-{int(m[1]):02d} {m[3]}")
             if p and p["status"] == "sent": r[COL] = f"paylaşıldı {m[1]} {m[2]}"; sent_n += 1
+            elif MODE == "kaldir" and svc in ELLE and not p: r[COL] = "sırada"
     sched = [datetime.fromisoformat(p["dueAt"].replace("Z", "+00:00")).astimezone(TR) for p in ps if p["status"] == "scheduled"]
     used = {(a.get('source') or '').rsplit('/', 1)[-1] for p in ps for a in (p.get('assets') or [])}  # Buffer'da zaten olan videolar
-    need = 10 - len(sched)
+    need = 0 if svc in ELLE or MODE == "kaldir" else 10 - len(sched)
     stock = [r for r in body if r[COL] == "sırada" and r[1] in FINAL and r[1] not in used]  # plan.csv sirasiyla
     day = now.replace(hour=0, minute=0, second=0, microsecond=0)
     while need > 0 and stock and day < now + timedelta(days=30):
@@ -112,7 +119,7 @@ for svc, CH in CHS.items():
                 r[COL] = fmt(due)
             sched.append(due); need -= 1; new += 1
         day += timedelta(days=1)
-if MODE in ("live", "degistir") or sent_n:
+if MODE in ("live", "degistir", "kaldir") or sent_n:
     b = io.StringIO(); w = csv.writer(b, lineterminator="\n"); w.writerow(hdr); w.writerows(body)
     open("paylasim/plan.csv", "wb").write(b"\xef\xbb\xbf" + b.getvalue().encode())
 print(f"yeni={new} paylasildi={sent_n} hata={hata}")
