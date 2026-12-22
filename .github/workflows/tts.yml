@@ -28,3 +28,4 @@ jobs:
           git commit -qm "tts: $(tr '\n' ' ' < /tmp/tts_new.txt)"
           for i in 1 2 3 4 5; do git pull --rebase -q && git push && break; sleep 5; done
           for n in $(cat /tmp/tts_new.txt); do gh workflow run render.yml -f job=render/$n.json; sleep 2; done
+          gh workflow run ses-kontrol.yml || true  # yeni sesleri metne karşı denetle

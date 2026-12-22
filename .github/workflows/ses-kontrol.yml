@@ -1,0 +1,43 @@
+name: ses-kontrol
+# Seslendirmeyi Whisper ile metne karşı denetler (ücretsiz, ElevenLabs kredisi yok). Sonuç: paylasim/ses_kontrol.md
+# tts.yml yeni sesler için kendisi başlatır; elle: ad boş = henüz denetlenmemiş hepsi, "hepsi" = baştan.
+on:
+  workflow_dispatch:
+    inputs:
+      ad: {description: "ses adları (boşlukla), boş = denetlenmemişler, hepsi = tümü", required: false}
+concurrency: ses-kontrol
+permissions: {contents: write}
+jobs:
+  dinle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy: {fail-fast: false, matrix: {p: [0, 1, 2, 3, 4, 5, 6, 7]}}
+    steps:
+      - uses: actions/checkout@v4
+        with: {filter: 'blob:none', sparse-checkout: "aud\n.github/scripts\npaylasim/ses_kontrol.json", sparse-checkout-cone-mode: false}
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg && pip install -q faster-whisper
+      - env: {AD: '${{ inputs.ad }}'}
+        run: |
+          python3 .github/scripts/ses_kontrol.py test
+          if [ -z "$AD" ] || [ "$AD" = hepsi ]; then L=$(python3 -c "
+          import glob,json,os,sys
+          e=set() if os.environ['AD'] else set(json.load(open('paylasim/ses_kontrol.json'))) if os.path.exists('paylasim/ses_kontrol.json') else set()
+          print(*[a for a in sorted(os.path.basename(f)[:-5] for f in glob.glob('aud/*.json')) if os.path.exists(f'aud/{a}.mp3') and a not in e])"); else L="$AD"; fi
+          mkdir -p out && python3 .github/scripts/ses_kontrol.py parca ${{ matrix.p }} 8 out/${{ matrix.p }}.json $L
+      - uses: actions/upload-artifact@v4
+        with: {name: 'ses-${{ matrix.p }}', path: out, retention-days: 1}
+  rapor:
+    needs: dinle
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {filter: 'blob:none', sparse-checkout: "paylasim\n.github/scripts", sparse-checkout-cone-mode: false}
+      - uses: actions/download-artifact@v4
+        with: {path: out, pattern: 'ses-*'}
+      - run: |
+          python3 .github/scripts/ses_kontrol.py birlestir out
+          git config user.name "animasyontarih-bot"; git config user.email "bot@users.noreply.github.com"
+          git add paylasim/ses_kontrol.*; git diff --cached --quiet && exit 0
+          git commit -qm "ses kontrolü [skip ci]"
+          for i in 1 2 3 4 5 6; do git pull --rebase -q && git push -q && exit 0; sleep 5; done; exit 1
