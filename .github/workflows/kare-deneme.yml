@@ -12,7 +12,7 @@ jobs:
       - run: |
           pip install -q playwright opencv-python-headless numpy
           cd engine3d && npm i --silent && cp ../engine/fonts/FiraSans-Bold.ttf sans.ttf && cp ../engine/fonts/CrimsonText-Bold.ttf serif.ttf; mkdir -p ../deneme
-          for n in alemdar tulon irlanda muavenet sahi halifax tambora endurance kanije prut cem devrim orhun wojtek sarl attila; do
+          for n in tambora endurance sarl attila kanije cem wojtek prut devrim; do
             python3 dem.py ../3d/${n}_h.json | tee ../deneme/$n.txt; T=$(python3 -c "import json;s=json.load(open('../3d/${n}_h.json'))['sure'];print(','.join(str(round(s*k,2)) for k in (.12,.35,.6,.95)))")
             python3 film.py harita.html still $T; python3 -c "import cv2,numpy as np;cv2.imwrite('../deneme/$n.jpg',np.hstack([cv2.resize(cv2.imread(f'f/s{i}.jpg'),(720,1280),interpolation=cv2.INTER_AREA) for i in range(4)]),[1,86])"
           done

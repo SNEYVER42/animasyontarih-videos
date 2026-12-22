@@ -25,15 +25,17 @@ def ornek(N,R):  # merkez etrafında 2R x 2R metre, N x N yükseklik
     M=np.zeros(((y1-y0+1)*256,(x1-x0+1)*256),np.float32);Q=[(z,x,y) for x in range(x0,x1+1) for y in range(y0,y1+1)]
     for (_,x,y),b in ThreadPoolExecutor(12).map(al,Q): M[(y-y0)*256:(y-y0+1)*256,(x-x0)*256:(x-x0+1)*256]=b[...,2]*256+b[...,1]+b[...,0]/256-32768
     print('zum',z,'karo',len(Q));return cv2.remap(M,np.repeat((X-x0*256)[None],N,0).astype(np.float32),np.repeat((Y-y0*256)[:,None],N,1).astype(np.float32),cv2.INTER_LINEAR)
-def temizle(h,c):  # c = hücre metresi. Kıyıdaki sahte ince şeritler (veri çınlaması), iskeleler ve benek sular silinir; deniz düz 0
-    k=min(11,int(round(220/c)));kara=(h>0).astype(np.uint8)
+def temizle(h,c):  # c = hücre metresi. Kıyıdaki sahte ince şeritler (veri çınlaması; genişliği 'kiyi' m), iskeleler ve benek sular silinir; deniz düz 0. 'esik': deniz altındaki ovalar (Hollanda) kara sayılsın
+    k=min(11,int(round(J.get('kiyi',220)/c)));kara=ilk=(h>J.get('esik',0)).astype(np.uint8)
     if k>=2: kara=cv2.morphologyEx(kara,cv2.MORPH_OPEN,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(2*(k//2)+1,)*2))
     def at_(m,alan): _,l,st,_=cv2.connectedComponentsWithStats(m,connectivity=8);return m*(st[l,4]>=alan).astype(np.uint8)
-    kara=at_(kara,max(12,3*k*k));kara=1-at_(1-kara,150);return np.where(kara==1,np.maximum(h,1),0).astype(np.float32)
+    kara=at_(kara,max(12,3*k*k));kara=1-at_(1-kara,150)
+    bos=cv2.dilate(kara*(1-ilk),np.ones((5,5),np.uint8))*kara;ok=(kara*(1-bos)).astype(np.float32);b=lambda a:cv2.GaussianBlur(a,(0,0),6)  # karada kalan veri deliği çukur olmasın: komşudan doldur
+    return np.where(kara==1,np.maximum(np.where(bos==1,b(h*ok)/np.maximum(b(ok),1e-3),h),1),0).astype(np.float32)
 hd,hgd=ornek(ND,R),ornek(NGD,RG);hd,hgd=temizle(hd,2*R/ND),temizle(hgd,2*RG/NGD);hg=cv2.resize(hgd,(NG,NG),interpolation=cv2.INTER_AREA);xs=(np.arange(N)+.5)/N*2*R-R;LON=lon+xs/mlon;LAT=lat-xs/mlat
 h=cv2.resize(hd,(N,N),interpolation=cv2.INTER_AREA).astype(np.float32);w=(h<=0).astype(np.uint8);wd=(hd<=0).astype(np.float32)
 for gx,gy in J.get('goller',[]):  # göl: [boylam, enlem] noktasından düz yüzey taşması
-    m=np.zeros((N+2,N+2),np.uint8);p=(int(np.abs(LON-gx).argmin()),int(np.abs(LAT-gy).argmin()));cv2.floodFill(h.copy(),m,p,0,.35,.35,4|cv2.FLOODFILL_MASK_ONLY|(1<<8));m=m[1:-1,1:-1];print('göl hücre',int(m.sum()),'kot',float(h[p[1],p[0]]))
+    m=np.zeros((N+2,N+2),np.uint8);p=(int(np.abs(LON-gx).argmin()),int(np.abs(LAT-gy).argmin()));cv2.floodFill(h.copy(),m,p,0,.8,.8,4|cv2.FLOODFILL_FIXED_RANGE|cv2.FLOODFILL_MASK_ONLY|(1<<8));m=m[1:-1,1:-1];print('göl hücre',int(m.sum()),'kot',float(h[p[1],p[0]]),'km2',round(int(m.sum())*(2*R/N/1000)**2))
     assert m.mean()<.4,'göl taştı';w|=cv2.morphologyEx(m,cv2.MORPH_CLOSE,np.ones((5,5),np.uint8))
 wd=np.maximum(wd,cv2.resize(((w==1)&(h>0)).astype(np.float32),(ND,ND),interpolation=cv2.INTER_LINEAR))  # göller
 def yaz(a,ad): a.astype('<f4').tofile(ad)
