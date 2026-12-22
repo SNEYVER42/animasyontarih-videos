@@ -13,10 +13,10 @@ def sayi(n):
         if n >= b: return ((("" if n // b == 1 and b in (100, 1000) else sayi(n // b) + " ") + ad) + (" " + sayi(n % b) if n % b else ""))
 def sira(n): return ONSIRA[n // 10] if n % 10 == 0 and n else ((ON[n // 10] + " ") if n > 9 else "") + SIRA[n % 10]
 ROMA = {r: i for i, r in enumerate("I II III IV V VI VII VIII IX X XI XII XIII XIV XV XVI XVII XVIII XIX XX".split(), 1)}
-KISA = {"M.Ö.": "milattan önce", "MÖ": "milattan önce", "M.S.": "milattan sonra", "MS": "milattan sonra", "Dr.": "doktor"}
+KISA = {"M.Ö.": "milattan önce", "MÖ": "milattan önce", "M.S.": "milattan sonra", "MS": "milattan sonra", "Dr.": "doktor", "ABD": "amerika birleşik devletleri"}
 def sade(c): return c if c in "çğıöşüÇĞİÖŞÜâîûÂÎÛ" else unicodedata.normalize("NFKD", c)[0]  # ó, ż, ä -> o, z, a
 def kelimeler(s):
-    s = "".join(map(sade, s)); s = re.sub(r"\[[^\]]*\]", " ", s); s = re.sub(r"(?<!\w)(M\.Ö\.|MÖ|M\.S\.|MS|Dr\.)(?!\w)", lambda m: KISA[m[1]], s); s = re.sub(r"\b([IVX]+)\.", lambda m: " " + sira(ROMA[m[1]]) + " " if m[1] in ROMA else m[0], s)
+    s = "".join(map(sade, s)); s = re.sub(r"\[[^\]]*\]", " ", s); s = re.sub(r"(?<!\w)(M\.Ö\.|MÖ|M\.S\.|MS|Dr\.|ABD)(?!\w)", lambda m: KISA[m[1]], s); s = re.sub(r"\b([IVX]+)\.", lambda m: " " + sira(ROMA[m[1]]) + " " if m[1] in ROMA else m[0], s)
     s = re.sub(r"(?<=\d)[.](?=\d{3}\b)", "", s); s = re.sub(r"%\s*(?=\d)", "yüzde ", s); s = re.sub(r"(\d+),(\d+)", r"\1 virgül \2", s)
     s = re.sub(r"\b(\d{1,2})\.(?=\s+\w|\s*$)", lambda m: sira(int(m[1])), s); s = re.sub(r"\d+", lambda m: sayi(int(m[0])), s)
     s = s.replace("İ", "i").replace("I", "ı").lower().translate(str.maketrans("âîû", "aiu")); s = re.sub(r"['’`´]", "", s)
@@ -75,6 +75,7 @@ def test():
     assert kelimeler("1538'de Papa") == "bin beş yüz otuz sekizde papa".split(); assert kelimeler("10.000 asker, %50") == "on bin asker yüzde elli".split()
     assert kelimeler("II. Abdülhamid 14. yüzyıl") == "ikinci abdülhamid on dördüncü yüzyıl".split(); assert kelimeler("20. yüzyıl") == ["yirminci", "yüzyıl"]
     assert kelimeler("MÖ 53, Dr. Różycki") == "milattan önce elli üç doktor rozycki".split() and kelimeler("14.") == ["on", "dördüncü"]
+    assert farklar(kelimeler("Amerika Birleşik Devletleri'ne sattı"), [(x, 0) for x in kelimeler("ABD'ye sattı")]) == []
     assert ozel("sevilla", "külçeler Sevilla üzerinden") and not ozel("kürekti", "Kazandıran, kürekti.")
     assert farklar("on dördüncü louis ard arda".split(), [(x, 0) for x in "on dört louis art arda".split()]) == []
     m = kelimeler("Osmanlı kadırgaları kürekle yaklaştı ve kazandı"); z = lambda s: [(x, i) for i, x in enumerate(kelimeler(s))]
