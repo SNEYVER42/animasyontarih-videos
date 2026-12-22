@@ -16,5 +16,4 @@
 | [s70_carrhae](../aud/s70_carrhae.mp3) | 42.8 | carrhae | karhaya | böylece romanın yenilmez lejyonları carrhae çölünde ağır bir yenilgiye |
 | [s92_terracotta](../aud/s92_terracotta.mp3) | 18.2 | şi | xi | çinin ilk imparatoru çin şi huangın mezarı için yaptırılmıştı |
 | [s101_potosi](../aud/s101_potosi.mp3) | 25.3 | sevilla | seviye | çıkarılan külçeler atlantiki geçip sevilla üzerinden avrupa piyasalarına aktı |
-| [s131_inebahti](../aud/s131_inebahti.mp3) | 21.7 | ali | ayı | denizde bittiğini düşündü uluç ali reis ise gemilerinin bir |
 | [s144_attila](../aud/s144_attila.mp3) | 45.1 | alpleri | altları | ama vazgeçmedi ertesi yıl alpleri aşıp italyaya indi şehirler |
