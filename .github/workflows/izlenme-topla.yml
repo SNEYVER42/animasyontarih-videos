@@ -1,13 +1,32 @@
 name: izlenme-topla
-# Buffer planını ve (günde bir) izlenmeleri okur; https://sneyver42.github.io/sosyalmedya/izlenme.html okur. Yalnız okur, plan değiştirmez.
+# Buffer planını ve (her gün 07:00 ve 20:00'de) izlenmeleri okur; https://sneyver42.github.io/sosyalmedya/izlenme.html okur. Yalnız okur, plan değiştirmez.
 on:
-  schedule: [{cron: '20 */3 * * *'}]   # 3 saatte bir Buffer planını yeniler; izlenme 08:00'den sonraki ilk çalışmada günde bir ölçülür
+  schedule:
+    - cron: '20 */3 * * *'   # Buffer planını yeniler
+    - cron: '40 21 * * *'  # 07:00 ölçümü
+    - cron: '10 23 * * *'
+    - cron: '40 10 * * *'  # 20:00 ölçümü
+    - cron: '10 12 * * *'
   push: {branches: [main], paths: [.github/workflows/izlenme-topla.yml]}
   workflow_dispatch:
 permissions: {contents: write}
-concurrency: izlenme-topla
 jobs:
+  bekle:   # GitHub zamanlamaları 3-5 saat geç başlıyor; erken kurulur, tam saatte ölçülsün diye burada beklenir
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    steps:
+      - env: {S: '${{ github.event.schedule }}'}
+        run: |
+          case "$S" in
+            '40 21 * * *'|'10 23 * * *') H=07:00;;
+            '40 10 * * *'|'10 12 * * *') H=20:00;;
+            *) exit 0;;
+          esac
+          s=$(( ($(TZ=Europe/Istanbul date -d "$H" +%s) - $(date +%s) + 86400) % 86400 ))
+          echo "::notice::hedef $H, bekleme $s sn"; if [ $s -le 20000 ]; then sleep $s; fi
   topla:
+    needs: bekle
+    concurrency: izlenme-topla
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
