@@ -1,7 +1,7 @@
 name: izlenme-topla
-# Videoların izlenmesini günde bir ölçer; https://sneyver42.github.io/sosyalmedya/izlenme.html okur. Yalnız okur, plan değiştirmez.
+# Buffer planını ve (günde bir) izlenmeleri okur; https://sneyver42.github.io/sosyalmedya/izlenme.html okur. Yalnız okur, plan değiştirmez.
 on:
-  schedule: [{cron: '40 5 * * *'}, {cron: '10 8 * * *'}]   # 08:40 TR; ikincisi yedek (GitHub zamanlamayı atlayabiliyor)
+  schedule: [{cron: '20 */3 * * *'}]   # 3 saatte bir Buffer planını yeniler; izlenme 08:00'den sonraki ilk çalışmada günde bir ölçülür
   push: {branches: [main], paths: [.github/workflows/izlenme-topla.yml]}
   workflow_dispatch:
 permissions: {contents: write}
