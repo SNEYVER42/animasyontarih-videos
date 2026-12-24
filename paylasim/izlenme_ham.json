@@ -118,5 +118,98 @@
 "t": "2026-12-23T19:18+03:00",
 "v": 1706
 }
+],
+"plan_zaman": "2026-12-24T13:06+03:00",
+"plan": [
+{
+"d": "scheduled",
+"s": "instagram",
+"h": "animasyontarih",
+"k": "6b23c9d4b77058c040f9673a",
+"m": "Noel Ateşkesi 1914: Duran Savaş\n\nDüşman siperinden kurşun yerine şarkı geldi. Ar",
+"f": "s155_noel_ateskesi.mp4",
+"t": "2026-12-24T21:42+03:00"
+},
+{
+"d": "scheduled",
+"s": "instagram",
+"h": "animasyontarih",
+"k": "6b23c9d4b77058c040f9673a",
+"m": "Magna Carta (1215)\n\nMutlak yetkili bir kralı kendi mührüyle sınırlandırmaya kim ",
+"f": "s120_magna_carta.mp4",
+"t": "2026-12-25T19:30+03:00"
+},
+{
+"d": "scheduled",
+"s": "instagram",
+"h": "animasyontarih",
+"k": "6b23c9d4b77058c040f9673a",
+"m": "Malta Kuşatması (1565)\n\nAkdeniz'in ortasındaki kayalık ada, dört ay süren kuşatm",
+"f": "s76_malta.mp4",
+"t": "2026-12-26T20:24+03:00"
+},
+{
+"d": "scheduled",
+"s": "instagram",
+"h": "animasyontarih",
+"k": "6b23c9d4b77058c040f9673a",
+"m": "Emu Savaşı 1932: Kuşlara Karşı Ordu\n\nBir ülke kuşlara karşı makineli tüfekli ask",
+"f": "s151_emu.mp4",
+"t": "2026-12-27T20:11+03:00"
+},
+{
+"d": "scheduled",
+"s": "instagram",
+"h": "animasyontarih",
+"k": "6b23c9d4b77058c040f9673a",
+"m": "Amsterdam Borsası: VOC (1602)\n\nTek bir seferin riskini binlerce cüzdana bölen dü",
+"f": "s102_voc_borsa.mp4",
+"t": "2026-12-28T18:06+03:00"
+},
+{
+"d": "scheduled",
+"s": "instagram",
+"h": "animasyontarih",
+"k": "6b23c9d4b77058c040f9673a",
+"m": "Büyük Taarruz 1922: Futbol Maçı\n\nTürk tarihinin en büyük taarruzlarından biri bi",
+"f": "s136_buyuk_taarruz.mp4",
+"t": "2026-12-29T17:30+03:00"
+},
+{
+"d": "scheduled",
+"s": "instagram",
+"h": "animasyontarih",
+"k": "6b23c9d4b77058c040f9673a",
+"m": "İrlanda 1847: Padişahın Yardımı\n\nİrlanda açlıktan ölürken, binlerce kilometre öt",
+"f": "s148_irlanda.mp4",
+"t": "2026-12-30T17:07+03:00"
+},
+{
+"d": "scheduled",
+"s": "instagram",
+"h": "animasyontarih",
+"k": "6b23c9d4b77058c040f9673a",
+"m": "Kara Ölüm ve Karantinanın Doğuşu (1347)\n\nBugün hepimizin bildiği karantina kelim",
+"f": "s98_kara_olum.mp4",
+"t": "2026-12-31T20:43+03:00"
+},
+{
+"d": "scheduled",
+"s": "instagram",
+"h": "animasyontarih",
+"k": "6b23c9d4b77058c040f9673a",
+"m": "Alaska'nın Satışı (1867)\n\nRusya, Türkiye'nin iki katından büyük bir toprağı, kil",
+"f": "s112_alaska.mp4",
+"t": "2027-01-01T17:53+03:00"
+},
+{
+"d": "scheduled",
+"s": "instagram",
+"h": "animasyontarih",
+"k": "6b23c9d4b77058c040f9673a",
+"m": "Preveze 1538: Rüzgâr Durunca\n\nÜç yüz gemilik donanma, rüzgâr durunca savaşı kayb",
+"f": "s47_preveze.mp4",
+"t": "2027-01-02T18:19+03:00"
+}
 ]
 }
