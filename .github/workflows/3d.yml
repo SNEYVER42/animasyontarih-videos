@@ -16,12 +16,16 @@ jobs:
       - uses: actions/checkout@v4
         with: {filter: 'blob:none', sparse-checkout: "engine3d\n3d\nengine/fonts", sparse-checkout-cone-mode: false}
       - run: |
+          # Chrome'un kendi çizicisi (SwiftShader) ~4 kat yavaş: Mesa lavapipe. Paket sunucusu takılırsa süre sınırıyla tekrar dener
+          for i in 1 2 3 4; do sudo timeout 45 sh -c 'apt-get update -qq && apt-get install -y -qq --download-only mesa-vulkan-drivers' >/dev/null && break; done
+          sudo apt-get install -y -qq mesa-vulkan-drivers >/dev/null || true
+          export VK_ICD_FILENAMES=$(ls /usr/share/vulkan/icd.d/lvp_icd*.json | head -1)
           pip install -q playwright opencv-python-headless numpy
           cd engine3d && npm i --silent && cp ../engine/fonts/FiraSans-Bold.ttf sans.ttf && cp ../engine/fonts/CrimsonText-Bold.ttf serif.ttf
           S=$(python3 -c "import json;print(json.load(open('../$JOB'))['sayfa'])")
           if [ "$S" = harita.html ]; then python3 dem.py "../$JOB"; elif [ "$S" = sahne.html ]; then cp "../$JOB" meta.json; else cp "../$JOB" meta.json; python3 sahi_hmap.py; fi
           read A B < <(python3 -c "import json;n=round(json.load(open('../$JOB'))['sure']*30);p=${{ matrix.p }};print(n*p//6,n*(p+1)//6)")
-          python3 film.py "$S" $A $B; test $(ls f | wc -l) = $((B-A))
+          M=$(((A+B)/2)); python3 film.py "$S" $A $M & x=$!; python3 film.py "$S" $M $B; wait $x; test $(ls f | wc -l) = $((B-A))
       - uses: actions/upload-artifact@v4
         with: {name: 'kare-${{ matrix.p }}', path: engine3d/f, retention-days: 1, compression-level: 0}
   birlestir:

@@ -5,6 +5,7 @@ import numpy as np, cv2
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 W, H, FPS = 1080, 1920, 30
+cv2.setNumThreads(1)  # çoğaltılan süreçlerde OpenCV'nin kendi iş parçacıkları kilitleniyor; paralellik kit.paralel_yaz'da
 HERE = os.path.dirname(os.path.abspath(__file__))
 GF = os.path.join(HERE, "fonts") + "/"
 FONT = {
@@ -280,7 +281,7 @@ def write_audio(path, sig):
 
 def encoder(path):
     return subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
-                             "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p", path], stdin=subprocess.PIPE)
+                             "-c:v", "libx264", "-preset", "veryfast", "-crf", "16", "-vf", "scale=out_color_matrix=bt709:out_range=tv", "-pix_fmt", "yuv420p", "-color_range", "tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", path], stdin=subprocess.PIPE)
 
 # ================= RENKLİ KİT (referans: renkli harita + yakın gemiler) =================
 C_SEA = (38, 118, 140); C_LAND = (178, 172, 104)

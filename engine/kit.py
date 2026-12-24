@@ -1,7 +1,7 @@
 """Bölüm iskeleti: ses (aud/<ad>.json) -> cümle zamanları, sahne kesmeleri, başlık, altyazı, fon sesi, render.
 Bölüm dosyası yalnız sahne fonksiyonlarını ve cümle numarasına bağlı kesmeleri tanımlar.
 Kullanım: python3 ep_x.py words.json out.mp4 [--still t1,t2,...]  (words.json yok sayılır, aud/<ad>.json okunur)"""
-import json, math, os, sys
+import json, math, multiprocessing as mp, os, sys, threading
 import numpy as np, cv2
 from PIL import Image, ImageDraw, ImageFilter
 import tarih as T
@@ -32,6 +32,22 @@ class Ep:
         for w in self.words:
             if w["start"] >= after - 1e-6 and tl(w["text"]).strip("\"'“”.,:;!?").startswith(f): return w["start"]
         raise KeyError(frag)
+
+
+_KARE = None
+def _kare_ciz(i): return _KARE(i)
+def paralel_yaz(kare, n, boru, parca=8):
+    """kare(0..n-1) -> bytes; bütün çekirdeklerde çizilir, boruya sırayla yazılır. En çok 64 kare bellekte bekler."""
+    global _KARE
+    _KARE = kare; sira = threading.Semaphore(64)
+    def isler():
+        for i in range(n): sira.acquire(); yield i
+    with mp.get_context("fork").Pool(os.cpu_count() or 2) as havuz:
+        try:
+            for i, b in enumerate(havuz.imap(_kare_ciz, isler(), chunksize=parca)):
+                boru.write(b); sira.release()
+                if i % 300 == 0: print(i, flush=True)
+        finally: sira.release(n)  # hata olursa iş dağıtıcı kilitli kalmasın
 
 def run(ep, cuts, heads, audio_fn, vig=0.4):
     """cuts: [(cümle_no, sahne_fn)] -> sahne_fn(t, a, b). heads: {cümle_no: (sol, başlık, sağ)}."""
@@ -64,10 +80,8 @@ def run(ep, cuts, heads, audio_fn, vig=0.4):
         cv2.imwrite(OUT, np.vstack(rows)[..., ::-1], [cv2.IMWRITE_JPEG_QUALITY, 85]); return
     wav = OUT + ".wav"; T.write_audio(wav, audio_fn(ep.DUR))
     vid = OUT + ".v.mp4"; p = T.encoder(vid)
-    for i in range(int(ep.DUR * FPS)):
-        p.stdin.write(frame(i / FPS).tobytes())
-        if i % 300 == 0: print(i, flush=True)
-    p.stdin.close(); p.wait()
+    paralel_yaz(lambda i: frame(i / FPS).tobytes(), int(ep.DUR * FPS), p.stdin)
+    p.stdin.close(); assert p.wait() == 0
     os.system(f'ffmpeg -y -v error -i {vid} -i {wav} -c:v copy -c:a aac -b:a 160k -shortest {OUT} && rm {vid} {wav}')
 
 # ================= SES =================
