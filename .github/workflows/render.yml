@@ -9,13 +9,27 @@ on:
       job: {description: 'render/<ad>.json yolu', required: true}
 permissions: {contents: write, actions: write}
 jobs:
+  # çok video varsa 20 makineye dağıtılır
+  liste:
+    runs-on: ubuntu-latest
+    outputs: {g: "${{ steps.x.outputs.g }}"}
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0, filter: 'blob:none', sparse-checkout: render, sparse-checkout-cone-mode: false}
+      - id: x
+        env: {J: "${{ github.event.inputs.job }}"}
+        run: |
+          [ -n "$J" ] || J=$(git diff --name-only ${{ github.event.before }} ${{ github.sha }} -- 'render/*.json' || true)
+          for j in $J; do [ -f "$j" ] && echo "$j"; done | python3 -c "import json,sys;n=sys.stdin.read().split();print('g='+json.dumps([' '.join(n[i::20]) for i in range(min(20,len(n)))]))" | tee -a $GITHUB_OUTPUT
   render:
+    needs: liste
+    if: needs.liste.outputs.g != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    strategy: {fail-fast: false, matrix: {g: "${{ fromJson(needs.liste.outputs.g) }}"}}
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
           filter: blob:none
           sparse-checkout: |
             engine
@@ -25,20 +39,22 @@ jobs:
           sparse-checkout-cone-mode: false
       - name: Kurulum
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
-          sudo apt-get install -y -qq libcairo2 && pip install -q opencv-python-headless pillow numpy cairocffi
+          for i in 1 2 3 4; do sudo timeout 90 sh -c 'apt-get update -qq && apt-get install -y -qq --download-only ffmpeg libcairo2' >/dev/null && break; done
+          sudo apt-get install -y -qq ffmpeg libcairo2 >/dev/null; pip install -q opencv-python-headless pillow numpy cairocffi
       - name: Render
         run: |
-          if [ -n "${{ github.event.inputs.job }}" ]; then JOBS="${{ github.event.inputs.job }}";
-          else JOBS=$(git diff --name-only ${{ github.event.before }} ${{ github.sha }} -- 'render/*.json' || true); fi
-          echo "isler: $JOBS"
-          for j in $JOBS; do [ -f "$j" ] && python3 engine/run_job.py "$j"; done
+          hata=0; for j in ${{ matrix.g }}; do python3 engine/run_job.py "$j" || { echo "::error::$j olmadı"; hata=1; }; done; echo "HATA=$hata" >> $GITHUB_ENV
       - name: Commit
         run: |
           git config user.name "animasyontarih-bot"; git config user.email "bot@users.noreply.github.com"
           for d in final narr_s previews; do [ -e "$d" ] && git add --sparse "$d"; done
-          git diff --cached --quiet && exit 0
+          git diff --cached --quiet && exit $HATA
           git commit -qm "render: $(git diff --cached --name-only | grep final/ | tr '\n' ' ')"
-          for i in 1 2 3 4 5 6 7 8 9 10 11 12; do git pull --rebase -q && git push && break; sleep 7; done
-          gh workflow run previews.yml || true
+          for i in $(seq 20); do git pull --rebase -q && git push -q && exit $HATA; sleep $((RANDOM % 10 + 2)); done; exit 1
+  onizleme:
+    needs: render
+    if: ${{ !cancelled() && needs.render.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: gh workflow run previews.yml -R ${{ github.repository }} --ref ${{ github.ref_name }}
         env: {GH_TOKEN: '${{ github.token }}'}
