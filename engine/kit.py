@@ -42,7 +42,7 @@ def paralel_yaz(kare, n, boru, parca=8):
     _KARE = kare; sira = threading.Semaphore(64)
     def isler():
         for i in range(n): sira.acquire(); yield i
-    with mp.get_context("fork").Pool(os.cpu_count() or 2, initializer=cv2.setNumThreads, initargs=(1,)) as havuz:
+    with mp.get_context("fork").Pool(os.cpu_count() or 2) as havuz:
         try:
             for i, b in enumerate(havuz.imap(_kare_ciz, isler(), chunksize=parca)):
                 boru.write(b); sira.release()

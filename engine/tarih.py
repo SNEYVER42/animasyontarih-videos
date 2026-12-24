@@ -5,6 +5,7 @@ import numpy as np, cv2
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 W, H, FPS = 1080, 1920, 30
+cv2.setNumThreads(1)  # çoğaltılan süreçlerde OpenCV'nin kendi iş parçacıkları kilitleniyor; paralellik kit.paralel_yaz'da
 HERE = os.path.dirname(os.path.abspath(__file__))
 GF = os.path.join(HERE, "fonts") + "/"
 FONT = {
