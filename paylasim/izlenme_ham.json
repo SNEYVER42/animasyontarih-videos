@@ -132,17 +132,8 @@
 "v": 1719
 }
 ],
-"plan_zaman": "2026-12-24T21:55+03:00",
+"plan_zaman": "2026-12-25T04:26+03:00",
 "plan": [
-{
-"d": "sent",
-"s": "instagram",
-"h": "animasyontarih",
-"k": "6b23c9d4b77058c040f9673a",
-"m": "Noel Ateşkesi 1914: Duran Savaş\n\nDüşman siperinden kurşun yerine şarkı geldi. Ar",
-"f": "s155_noel_ateskesi.mp4",
-"t": "2026-12-24T21:42+03:00"
-},
 {
 "d": "scheduled",
 "s": "instagram",
@@ -223,6 +214,15 @@
 "m": "Preveze 1538: Rüzgâr Durunca\n\nÜç yüz gemilik donanma, rüzgâr durunca savaşı kayb",
 "f": "s47_preveze.mp4",
 "t": "2027-01-02T18:19+03:00"
+},
+{
+"d": "scheduled",
+"s": "instagram",
+"h": "animasyontarih",
+"k": "6b23c9d4b77058c040f9673a",
+"m": "Endurance 1915: Kimse Ölmedi\n\nGemileri buzun içinde parçalandı, dünyanın ucunda ",
+"f": "s154_endurance.mp4",
+"t": "2027-01-03T21:02+03:00"
 }
 ],
 "profil": {
