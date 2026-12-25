@@ -38,4 +38,4 @@ jobs:
           git config user.name "izlenme-bot"; git config user.email "bot@users.noreply.github.com"
           git add paylasim/izlenme_ham*.json; git diff --cached --quiet && exit 0
           git commit -qm "günlük izlenme"; git pull --rebase -q; git push -q
-# son elle okuma: 24.12.2026 13:24
+# son elle okuma: 25.12.2026 08:13
