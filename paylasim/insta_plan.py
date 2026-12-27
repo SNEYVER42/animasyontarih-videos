@@ -101,6 +101,12 @@ for svc, CH in CHS.items():
             elif MODE == "kaldir" and svc in ELLE and not p: r[COL] = "sırada"
     sched = [datetime.fromisoformat(p["dueAt"].replace("Z", "+00:00")).astimezone(TR) for p in ps if p["status"] == "scheduled"]
     used = {(a.get('source') or '').rsplit('/', 1)[-1] for p in ps for a in (p.get('assets') or [])}  # Buffer'da zaten olan videolar
+    for p in ps:  # planli gonderinin eski aciklamasini metin.json'dakiyle yeniler
+        yeni = METIN.get(((p.get("assets") or [{}])[0].get("source") or "").rsplit("/", 1)[-1])
+        if p["status"] != "scheduled" or not yeni or (p.get("text") or "").strip() == yeni or datetime.fromisoformat(p["dueAt"].replace("Z", "+00:00")) < now + timedelta(minutes=15): continue
+        print(f"[{MODE}] {svc} metin {p['dueAt'][:16]} {yeni[:50]!r}")
+        if MODE == "live":
+            gql('mutation($i:EditPostInput!){editPost(input:$i){__typename ... on MutationError{message}}}', {"i": {"id": p["id"], "mode": "customScheduled", "dueAt": p["dueAt"], "text": yeni}})
     need = 0 if svc in ELLE or MODE == "kaldir" else 10 - len(sched)
     stock = [r for r in body if r[COL] == "sırada" and r[1] in FINAL and r[1] not in used]  # plan.csv sirasiyla
     day = now.replace(hour=0, minute=0, second=0, microsecond=0)
