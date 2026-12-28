@@ -242,17 +242,8 @@
 "u": "2026-12-27T10:46:01.395Z"
 }
 ],
-"plan_zaman": "2026-12-27T22:52+03:00",
+"plan_zaman": "2026-12-28T04:21+03:00",
 "plan": [
-{
-"d": "sent",
-"s": "instagram",
-"h": "animasyontarih",
-"k": "6b23c9d4b77058c040f9673a",
-"m": "Avustralya 1932'de emulara karşı makineli tüfekli asker gönderdi. Emular kazandı",
-"f": "s151_emu.mp4",
-"t": "2026-12-27T20:11+03:00"
-},
 {
 "d": "scheduled",
 "s": "instagram",
@@ -333,6 +324,15 @@
 "m": "Kastilya kralı X. Alfonso'nun yaptırdığı yedi ciltlik kanun kitabı. Roma hukukun",
 "f": "s97_siete_partidas.mp4",
 "t": "2027-01-05T19:46+03:00"
+},
+{
+"d": "scheduled",
+"s": "instagram",
+"h": "animasyontarih",
+"k": "6b23c9d4b77058c040f9673a",
+"m": "1948'de Batı Berlin'in bütün yolları kapatıldı. Kömür de un da uçakla taşındı, n",
+"f": "s64_berlin.mp4",
+"t": "2027-01-06T19:56+03:00"
 }
 ],
 "profil": {
