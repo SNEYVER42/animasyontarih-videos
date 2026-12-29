@@ -4,9 +4,9 @@ on:
   push:
     paths: ['paylasim/**', 'previews/**', 'index.html']
   workflow_dispatch:
-  # previews botunun push'u workflow tetiklemez; önizlemeler bitince panel kendiliğinden yayınlansın
+  # previews ve insta-plan botlarının push'u workflow tetiklemez; önizlemeler bitince panel kendiliğinden yayınlansın
   workflow_run:
-    workflows: [previews]
+    workflows: [previews, insta-plan]
     types: [completed]
 permissions: { contents: read, pages: write, id-token: write }
 concurrency: { group: pages, cancel-in-progress: false }
