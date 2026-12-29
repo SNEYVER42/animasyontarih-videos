@@ -1,4 +1,4 @@
-"""@animasyontarih: Buffer <-> plan.csv esitle, kanali 10 planliya tamamla (gunde 1: 17-22).
+"""@animasyontarih: Buffer <-> plan.csv esitle, kanali 10 planliya tamamla (gunde 1: 17:30-20:30 karisik).
 MODE=probe: sema + org/kanal listesi yazdirir. MODE=dry: yapacagini yazar. MODE=live: planlar.
 MODE=degistir + DEGIS="eski.mp4>yeni.mp4[,eski2>yeni2]": eski videonun planli gonderisini ayni saatte yeni videoya cevirir; eski "sırada"ya doner. Ayni ad iki tarafta (x.mp4>x.mp4): video dosyasi yenilendi, Buffer yeniden alsin.
 Buffer GraphQL semasi dogrulanmadi: ilk calistirmada probe/dry bak.
@@ -10,7 +10,8 @@ TR = timezone(timedelta(hours=3)); MODE = os.environ.get("MODE", "dry")
 TOKEN = os.environ["BUFFER_TOKEN_ANIM"]; API = os.environ.get("BUFFER_API", "https://api.buffer.com")
 AYLAR = ["Oca","Şub","Mar","Nis","May","Haz","Tem","Ağu","Eyl","Eki","Kas","Ara"]
 RAW = "https://raw.githubusercontent.com/SNEYVER42/animasyontarih-videos/main/final/"
-SLOTS = ((17, 22),)  # gunde 1 paylasim, 17:00-22:00 arasi
+def aksam(g): return g.replace(hour=17, minute=30, second=0, microsecond=0) + timedelta(minutes=random.randint(0, 175))  # 17:30-20:25 karisik (kullanici, 29.12.2026: 20:30'u gecmesin)
+def uygun(d): return "17:30" <= f"{d:%H:%M}" <= "20:30"
 COLS = {"instagram": 2, "tiktok": 3}  # plan.csv: başlık,dosya,animasyontarih,tiktok
 
 def gql(q, v=None):
@@ -99,6 +100,17 @@ for svc, CH in CHS.items():
             p = by.get(f"{yr}-{mo:02d}-{int(m[1]):02d} {m[3]}")
             if p and p["status"] == "sent": r[COL] = f"paylaşıldı {m[1]} {m[2]}"; sent_n += 1
             elif MODE == "kaldir" and svc in ELLE and not p: r[COL] = "sırada"
+    for p in ps:  # aralik disindaki planlilari icine ceker
+        if p["status"] != "scheduled" or MODE == "kaldir": continue
+        e = datetime.fromisoformat(p["dueAt"].replace("Z", "+00:00")).astimezone(TR); y = aksam(e)
+        if uygun(e) or y < now + timedelta(minutes=15): continue
+        print(f"[{MODE}] {svc} saat {e:%Y-%m-%d %H:%M} -> {y:%H:%M}")
+        if MODE != "live": continue
+        s = gql('mutation($i:EditPostInput!){editPost(input:$i){__typename ... on MutationError{message}}}', {"i": {"id": p["id"], "mode": "customScheduled", "dueAt": y.isoformat()}})["editPost"]
+        if s["__typename"] != "PostActionSuccess": print("UYARI Buffer reddetti:", s); continue
+        p["dueAt"] = y.isoformat()
+        for r in body:
+            if r[COL] == fmt(e): r[COL] = fmt(y)
     sched = [datetime.fromisoformat(p["dueAt"].replace("Z", "+00:00")).astimezone(TR) for p in ps if p["status"] == "scheduled"]
     used = {(a.get('source') or '').rsplit('/', 1)[-1] for p in ps for a in (p.get('assets') or [])}  # Buffer'da zaten olan videolar
     for p in ps:  # planli gonderinin eski aciklamasini metin.json'dakiyle yeniler
@@ -109,15 +121,11 @@ for svc, CH in CHS.items():
             gql('mutation($i:EditPostInput!){editPost(input:$i){__typename ... on MutationError{message}}}', {"i": {"id": p["id"], "mode": "customScheduled", "dueAt": p["dueAt"], "text": yeni}})
     need = 0 if svc in ELLE or MODE == "kaldir" else 10 - len(sched)
     stock = [r for r in body if r[COL] == "sırada" and r[1] in FINAL and r[1] not in used]  # plan.csv sirasiyla
+    dolu = {datetime.fromisoformat(p["dueAt"].replace("Z", "+00:00")).astimezone(TR).date() for p in ps if p["status"] in ("scheduled", "sent") and p["dueAt"]}  # bugun cikan da gunun hakkini doldurur
     day = now.replace(hour=0, minute=0, second=0, microsecond=0)
     while need > 0 and stock and day < now + timedelta(days=30):
-        for lo, hi in SLOTS:
-            if need <= 0 or not stock: break
-            if any(s.date() == day.date() and lo <= s.hour < hi for s in sched): continue
-            for _ in range(20):
-                due = day.replace(hour=random.randint(lo, hi - 1), minute=random.randint(0, 59))
-                if due > now + timedelta(minutes=15) and all(abs((due - s).total_seconds()) > 1800 for s in sched): break
-            else: continue
+        due = aksam(day)
+        if due > now + timedelta(minutes=15) and day.date() not in dolu:
             r = stock.pop(0)
             text = METIN.get(r[1]) or f"{r[0]}\n\n#tarih #tarihvideoları #animasyontarih"
             print(f"[{MODE}] {svc} {r[1]} -> {due:%Y-%m-%d %H:%M} | {text[:90]!r}")
