@@ -61,7 +61,7 @@ now = datetime.now(TR); sent_n = new = 0; hata = []
 def fmt(dt): return f"{dt.day} {AYLAR[dt.month-1]} {dt:%H:%M} planlı"
 # kapak: ilk saniyedeki büyük yazılı kare. shortcut: "url" alanı Buffer'da 14 Nis 2027'de kalkıyor, o tarihten önce asset id'ye geç.
 VID = lambda ad: {"video": {"url": RAW + ad, "metadata": {"thumbnailOffset": 700}}}
-ELLE = {"tiktok"}  # bu kanallar elle paylasiliyor: otomatik gonderi eklenmez. Otomatige donmek icin bosalt: set()
+ELLE = set()  # elle paylasilan kanallar: otomatik gonderi eklenmez, ornek {"tiktok"}. 29 Aralik 2026: TikTok da otomatik (kullanici)
 META = {"instagram": {"instagram": {"type": "reel", "shouldShareToFeed": True, "isAiGenerated": True}},
         "tiktok": {"tiktok": {"isAiGenerated": True}}}
 if MODE == "degistir":
