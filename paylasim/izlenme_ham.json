@@ -266,7 +266,7 @@
 "u": "2026-12-28T23:41:01.429Z"
 }
 ],
-"plan_zaman": "2026-12-29T13:04+03:00",
+"plan_zaman": "2026-12-29T13:29+03:00",
 "plan": [
 {
 "d": "scheduled",
@@ -284,16 +284,7 @@
 "k": "6b23c9e8b77058c040f967ff",
 "m": "Rusya 1867'de Alaska'yı 7,2 milyon dolara sattı. Türkiye'nin iki katından büyük ",
 "f": "s112_alaska.mp4",
-"t": "2026-12-29T20:36+03:00"
-},
-{
-"d": "scheduled",
-"s": "instagram",
-"h": "animasyontarih",
-"k": "6b23c9d4b77058c040f9673a",
-"m": "1847'de İrlanda'da kıtlık vardı. Sultan Abdülmecid binlerce kilometre öteden par",
-"f": "s148_irlanda.mp4",
-"t": "2026-12-30T17:07+03:00"
+"t": "2026-12-29T18:08+03:00"
 },
 {
 "d": "scheduled",
@@ -302,7 +293,16 @@
 "k": "6b23c9e8b77058c040f967ff",
 "m": "Shackleton'ın gemisi Endurance 1915'te buzların arasında parçalandı. Ekipteki 28",
 "f": "s154_endurance.mp4",
-"t": "2026-12-30T21:07+03:00"
+"t": "2026-12-30T20:20+03:00"
+},
+{
+"d": "scheduled",
+"s": "instagram",
+"h": "animasyontarih",
+"k": "6b23c9d4b77058c040f9673a",
+"m": "1847'de İrlanda'da kıtlık vardı. Sultan Abdülmecid binlerce kilometre öteden par",
+"f": "s148_irlanda.mp4",
+"t": "2026-12-30T20:22+03:00"
 },
 {
 "d": "scheduled",
@@ -320,7 +320,7 @@
 "k": "6b23c9d4b77058c040f9673a",
 "m": "Karantina kelimesi İtalyanca \"kırk\"tan geliyor. Vebadan korkan limanlar gelen ge",
 "f": "s98_kara_olum.mp4",
-"t": "2026-12-31T20:43+03:00"
+"t": "2026-12-31T19:57+03:00"
 },
 {
 "d": "scheduled",
@@ -360,21 +360,21 @@
 },
 {
 "d": "scheduled",
+"s": "instagram",
+"h": "animasyontarih",
+"k": "6b23c9d4b77058c040f9673a",
+"m": "Shackleton'ın gemisi Endurance 1915'te buzların arasında parçalandı. Ekipteki 28",
+"f": "s154_endurance.mp4",
+"t": "2027-01-03T18:01+03:00"
+},
+{
+"d": "scheduled",
 "s": "tiktok",
 "h": "animasyontarihi",
 "k": "6b23c9e8b77058c040f967ff",
 "m": "9 Kasım 1989'da Schabowski elindeki kâğıdı tam okumadan \"hemen\" dedi. O gece Ber",
 "f": "s149_berlin_duvari.mp4",
 "t": "2027-01-03T20:15+03:00"
-},
-{
-"d": "scheduled",
-"s": "instagram",
-"h": "animasyontarih",
-"k": "6b23c9d4b77058c040f9673a",
-"m": "Shackleton'ın gemisi Endurance 1915'te buzların arasında parçalandı. Ekipteki 28",
-"f": "s154_endurance.mp4",
-"t": "2027-01-03T21:02+03:00"
 },
 {
 "d": "scheduled",
@@ -419,7 +419,7 @@
 "k": "6b23c9e8b77058c040f967ff",
 "m": "1847'de İrlanda'da kıtlık vardı. Sultan Abdülmecid binlerce kilometre öteden par",
 "f": "s148_irlanda.mp4",
-"t": "2027-01-06T17:11+03:00"
+"t": "2027-01-06T19:27+03:00"
 },
 {
 "d": "scheduled",
@@ -432,21 +432,21 @@
 },
 {
 "d": "scheduled",
+"s": "tiktok",
+"h": "animasyontarihi",
+"k": "6b23c9e8b77058c040f967ff",
+"m": "Karantina kelimesi İtalyanca \"kırk\"tan geliyor. Vebadan korkan limanlar gelen ge",
+"f": "s98_kara_olum.mp4",
+"t": "2027-01-07T18:35+03:00"
+},
+{
+"d": "scheduled",
 "s": "instagram",
 "h": "animasyontarih",
 "k": "6b23c9d4b77058c040f9673a",
 "m": "9 Kasım 1989'da Schabowski elindeki kâğıdı tam okumadan \"hemen\" dedi. O gece Ber",
 "f": "s149_berlin_duvari.mp4",
 "t": "2027-01-07T20:01+03:00"
-},
-{
-"d": "scheduled",
-"s": "tiktok",
-"h": "animasyontarihi",
-"k": "6b23c9e8b77058c040f967ff",
-"m": "Karantina kelimesi İtalyanca \"kırk\"tan geliyor. Vebadan korkan limanlar gelen ge",
-"f": "s98_kara_olum.mp4",
-"t": "2027-01-07T21:30+03:00"
 }
 ],
 "profil": {
