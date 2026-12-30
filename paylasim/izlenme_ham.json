@@ -350,19 +350,19 @@
 "u": "2026-12-30T01:08:03.941Z"
 }
 ],
-"plan_zaman": "2026-12-30T20:08+03:00",
+"plan_zaman": "2026-12-30T21:00+03:00",
 "plan": [
 {
-"d": "scheduled",
+"d": "sent",
 "s": "tiktok",
 "h": "animasyontarihi",
 "k": "6b23c9e8b77058c040f967ff",
 "m": "Shackleton'ın gemisi Endurance 1915'te buzların arasında parçalandı. Ekipteki 28",
-"f": "s154_endurance.mp4",
+"f": "6b33853528d8733306feb0ed_video.mp4",
 "t": "2026-12-30T20:20+03:00"
 },
 {
-"d": "scheduled",
+"d": "sent",
 "s": "instagram",
 "h": "animasyontarih",
 "k": "6b23c9d4b77058c040f9673a",
