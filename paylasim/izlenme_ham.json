@@ -350,26 +350,8 @@
 "u": "2026-12-30T01:08:03.941Z"
 }
 ],
-"plan_zaman": "2026-12-30T22:25+03:00",
+"plan_zaman": "2026-12-31T02:45+03:00",
 "plan": [
-{
-"d": "sent",
-"s": "tiktok",
-"h": "animasyontarihi",
-"k": "6b23c9e8b77058c040f967ff",
-"m": "Shackleton'ın gemisi Endurance 1915'te buzların arasında parçalandı. Ekipteki 28",
-"f": "6b33853528d8733306feb0ed_video.mp4",
-"t": "2026-12-30T20:20+03:00"
-},
-{
-"d": "sent",
-"s": "instagram",
-"h": "animasyontarih",
-"k": "6b23c9d4b77058c040f9673a",
-"m": "1847'de İrlanda'da kıtlık vardı. Sultan Abdülmecid binlerce kilometre öteden par",
-"f": "s148_irlanda.mp4",
-"t": "2026-12-30T20:22+03:00"
-},
 {
 "d": "scheduled",
 "s": "tiktok",
@@ -459,15 +441,6 @@
 "m": "Leonidas'ın üç yüz Spartalısı orada yalnız değildi, yanlarında başka Yunanlar da",
 "f": "s117_thermopylae.mp4",
 "t": "2027-01-04T20:03+03:00"
-},
-{
-"d": "scheduled",
-"s": "tiktok",
-"h": "animasyontarihi",
-"k": "6b23c9e8b77058c040f967ff",
-"m": "28 Temmuz 1922'de komutanlar Akşehir'e futbol maçı izlemeye gelmiş gibi göründü.",
-"f": "s136_buyuk_taarruz.mp4",
-"t": "2027-01-05T18:23+03:00"
 },
 {
 "d": "scheduled",
